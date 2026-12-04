@@ -1,8 +1,11 @@
 fastapi==0.115.6
 uvicorn[standard]==0.34.0
 
+# OCR on Linux (the macOS Vision engine is only available on macOS).
+# Tesseract itself is installed by nixpacks.toml / the Docker image.
+pytesseract>=0.3.13
+Pillow>=11.0
+
 # Document OCR on macOS uses the built-in Vision framework, so no extra
-# Python package is required. On other platforms, install Tesseract plus:
-#   pytesseract
-#   Pillow
-# PDF OCR on non-macOS also needs a PDF renderer such as pdf2image + poppler.
+# Python package is required there. On other platforms these two packages
+# enable the image OCR fallback. PDF OCR needs the macOS engine.

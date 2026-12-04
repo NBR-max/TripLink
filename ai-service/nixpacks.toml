@@ -1,0 +1,5 @@
+# Nixpacks packages for the Linux deployment.
+# The macOS Vision engine is unavailable in the cloud, so OCR falls back to
+# Tesseract for images. PDF OCR is only supported by the macOS engine.
+[phases.setup]
+aptPkgs = ["tesseract-ocr", "tesseract-ocr-eng"]

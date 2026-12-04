@@ -4,6 +4,8 @@ TripLink is a college project that connects **travel agencies** with **independe
 
 The project deliberately avoids driver ranking. Every eligible driver sees the same ride at the same time, and the AI service is **advisory only** — it never chooses a driver and never blocks a ride.
 
+> **Deploying it?** Read [DEPLOYMENT.md](DEPLOYMENT.md) for the recommended Vercel + Railway setup, environment variables, database seeding, and troubleshooting.
+
 ---
 
 ## 1. Technology stack
