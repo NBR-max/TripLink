@@ -4,6 +4,9 @@
   "version": "0.1.0",
   "description": "TripLink: An Intelligent AI Platform for Travel Agencies",
   "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
