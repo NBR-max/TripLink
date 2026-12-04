@@ -1,4 +1,4 @@
-# TripLink: An Intelligent AI Platform for Travel Agencies
+# TripLink
 
 TripLink is a college project that connects **travel agencies** with **independent drivers** for employee transport. An agency publishes a ride requirement; eligible drivers accept; the first acceptance becomes the primary driver and later acceptances form an ordered backup queue.
 
