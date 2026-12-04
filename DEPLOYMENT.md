@@ -4,22 +4,22 @@ TripLink has four parts. They do **not** all belong on the same host.
 
 | Part | Folder | What it needs | Recommended host |
 |---|---|---|---|
-| React frontend | `frontend/` | Static files, HTTPS | **Vercel** |
+| React frontend | `frontend/` | Static files, HTTPS | **Vercel or Netlify** |
 | Express API | `backend/` | Long-running Node process, WebSocket, cron scheduler | **Railway** |
 | MySQL database | `database/` | MySQL 8, foreign keys | **Railway MySQL** |
 | AI service | `ai-service/` | Long-running Python/FastAPI process | **Railway** |
 
-The backend cannot run on Vercel as-is: Vercel serves static files and short-lived functions, not a permanent Express server, WebSocket hub, or `node-cron` scheduler.
+The backend cannot run on Vercel or Netlify as-is: both serve static files and short-lived functions, not a permanent Express server, WebSocket hub, or `node-cron` scheduler.
 
 ---
 
 ## 1. Recommended hosting
 
-### Best overall for this project: Vercel + Railway
+### Best overall for this project: Vercel or Netlify + Railway
 
-- **Vercel** hosts the Vite frontend. It is free for a college project and handles HTTPS, previews, and the SPA rewrite.
+- **Vercel or Netlify** hosts the Vite frontend. Both are free for a college project and handle HTTPS, previews, and the SPA rewrite. Pick whichever you prefer.
 - **Railway** hosts the backend, MySQL, and AI service in one project. It keeps long-running processes alive, supports WebSockets, and gives you logs and environment variables in one place.
-- Approximate cost: **Vercel free**, **Railway Hobby $5/month** (includes usage credit).
+- Approximate cost: **frontend free**, **Railway Hobby $5/month** (includes usage credit).
 
 This is the simplest combination that keeps the scheduler and live updates working during a demo.
 
@@ -191,7 +191,21 @@ The app works without the AI service, but compatibility scores, demand forecasts
 
 ---
 
-## 6. Deploy the frontend on Vercel
+## 6. Deploy the frontend on Vercel or Netlify
+
+Both hosts serve the same `frontend/` build. Pick one; you do not need both.
+
+Use these environment variables on whichever host you choose:
+
+```env
+VITE_API_URL=https://triplink-api.up.railway.app
+VITE_WS_URL=wss://triplink-api.up.railway.app/ws
+VITE_GOOGLE_CLIENT_ID=<your-google-web-client-id>
+```
+
+`VITE_*` values are compiled into the build. Changing one requires a redeploy.
+
+### Option A — Vercel
 
 1. In Vercel, click **Add New → Project** and import the GitHub repository.
 2. Set **Root Directory** to `frontend`.
@@ -199,23 +213,9 @@ The app works without the AI service, but compatibility scores, demand forecasts
    - Build command: `npm run build`
    - Output directory: `dist`
    - Install command: `npm ci`
-4. Add environment variables for **Production**:
-
-   ```env
-   VITE_API_URL=https://triplink-api.up.railway.app
-   VITE_WS_URL=wss://triplink-api.up.railway.app/ws
-   VITE_GOOGLE_CLIENT_ID=<your-google-web-client-id>
-   ```
-
-   `VITE_*` values are compiled into the build. Changing one requires a redeploy.
-
-5. Click **Deploy**. You will get a URL such as:
-
-   ```text
-   https://triplink.vercel.app
-   ```
-
-6. Go back to the Railway backend and update:
+4. Add the environment variables above for **Production**.
+5. Click **Deploy**. You will get a URL such as `https://triplink.vercel.app`.
+6. Go back to the Railway backend and set:
 
    ```env
    CORS_ORIGINS=https://triplink.vercel.app
@@ -227,6 +227,27 @@ The app works without the AI service, but compatibility scores, demand forecasts
 
 `frontend/vercel.json` and the root `vercel.json` add the SPA rewrite, so refreshing `/agency` or `/driver` returns `index.html` instead of a 404.
 
+### Option B — Netlify
+
+1. In Netlify, click **Add new site → Import an existing project**, then choose GitHub and the repository.
+2. Leave the **Base directory** field empty. The root `netlify.toml` sets:
+   - Base directory: `frontend`
+   - Build command: `npm run build`
+   - Publish directory: `dist`
+   - Node version: `22`
+   - SPA redirect: `/*` → `/index.html` (status 200)
+3. Add the environment variables above under **Site configuration → Environment variables**.
+4. Click **Deploy**. You will get a URL such as `https://triplink.netlify.app`.
+5. Go back to the Railway backend and set:
+
+   ```env
+   CORS_ORIGINS=https://triplink.netlify.app
+   ```
+
+6. Redeploy the backend.
+
+If Netlify ignores the config file and asks for build settings, enter them manually: Base `frontend`, Build `npm run build`, Publish `dist`. Do not set the base directory in both the UI and `netlify.toml`, or Netlify will look in `frontend/frontend`.
+
 ---
 
 ## 7. Google sign-in
@@ -236,12 +257,14 @@ The app works without the AI service, but compatibility scores, demand forecasts
 
    ```text
    http://localhost:5173
-   https://triplink.vercel.app
+   https://your-frontend.example.com
    ```
+
+   Use your Netlify or Vercel URL here.
 
 3. Keep the same client ID in:
    - Railway backend: `GOOGLE_CLIENT_ID`
-   - Vercel frontend: `VITE_GOOGLE_CLIENT_ID`
+   - Frontend host: `VITE_GOOGLE_CLIENT_ID`
 4. Publish the OAuth consent screen, or add the accounts as **test users** while it is in Testing.
 5. Use HTTPS. Google sign-in does not work on plain HTTP except localhost.
 
@@ -255,7 +278,7 @@ Run through this list before a demo:
 
 - [ ] `GET https://<backend>/api/health` returns `status: ok`.
 - [ ] `GET https://<ai-service>/health` returns `status: ok`.
-- [ ] The frontend loads at the Vercel URL.
+- [ ] The frontend loads at the Netlify or Vercel URL.
 - [ ] `agency1@triplink.demo` / `Agency@123` can sign in.
 - [ ] `driver1@triplink.demo` / `Driver@123` can sign in.
 - [ ] The header badge shows **Live** (WebSocket connected) or **Polling** (fallback).
@@ -265,18 +288,19 @@ Run through this list before a demo:
 - [ ] Messages arrive without a refresh.
 - [ ] The demand forecast returns a result.
 - [ ] An image document upload returns OCR fields (Tesseract on Railway).
-- [ ] Refreshing `/agency` does not return a Vercel 404.
+- [ ] Refreshing `/agency` does not return a 404.
 
 ---
 
 ## 9. Troubleshooting
 
-### Vercel shows `404 NOT_FOUND`
+### Vercel or Netlify shows `404 NOT_FOUND`
 
-- Root Directory must be `frontend`, or remain `./` with the root `vercel.json`.
+- **Vercel:** Root Directory must be `frontend`, or remain `./` with the root `vercel.json`.
+- **Netlify:** leave the Base directory empty so `netlify.toml` can set it to `frontend`, or set the base to `frontend` and enter the build settings manually. Do not set the base in both places.
 - The build must finish successfully and produce `dist/index.html`.
 - The domain must point at the latest **Production** deployment, not an old preview.
-- If Deployment Protection is on, disable Vercel Authentication for the production domain or use the deployment's share link.
+- If Vercel Deployment Protection is on, disable Vercel Authentication for the production domain or use the deployment's share link.
 
 ### The app loads but every API call fails
 

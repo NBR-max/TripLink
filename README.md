@@ -137,17 +137,18 @@ sign-in still works. The browser console usually reports
 `The given origin is not allowed for the given client ID`; that means the
 current origin is missing from step 2.
 
-### Deploying the frontend to Vercel
+### Deploying the frontend (Vercel or Netlify)
 
-Vercel should host the **Vite frontend only**. The Express backend, WebSocket
-hub, MySQL database, and scheduler need a long-running host such as Render,
-Railway, Fly.io, or a VPS. Vercel serverless functions are not a drop-in
+Vercel or Netlify should host the **Vite frontend only**. The Express backend,
+WebSocket hub, MySQL database, and scheduler need a long-running host such as
+Railway, Render, Fly.io, or a VPS. Serverless functions are not a drop-in
 replacement for `backend/server.js`.
 
 This repository is a monorepo: the Vite app is in `frontend/` and the
 repository root has no `package.json`. A root deployment without the included
-`vercel.json` has nothing to build, which is why Vercel returns **“page not
-found.”**
+`vercel.json` or `netlify.toml` has nothing to build, which is why the host
+returns **“page not found.”** See [DEPLOYMENT.md](DEPLOYMENT.md) for both
+configurations.
 
 Recommended setup:
 
@@ -165,16 +166,22 @@ Recommended setup:
 
    `VITE_*` values are compiled into the build, so changing one requires a new
    deployment.
-4. Add the Vercel domain to the backend `CORS_ORIGINS` and to the Google
+4. Add the frontend domain to the backend `CORS_ORIGINS` and to the Google
    **Authorized JavaScript origins**.
-5. Open `/agency` directly or refresh it. Both `vercel.json` files add the SPA
-   rewrite, so client-side routes return `index.html` instead of a 404.
+5. Open `/agency` directly or refresh it. The included `vercel.json` and
+   `netlify.toml` add the SPA rewrite, so client-side routes return
+   `index.html` instead of a 404.
+
+For **Netlify**, leave the Base directory empty; the root `netlify.toml`
+builds `frontend/` and publishes `dist`. If you prefer to set the base
+directory to `frontend` in the Netlify UI, enter the build settings manually
+and do not also use the root config's `base`.
 
 If you prefer to keep the Vercel Root Directory at the repository root, the root
 `vercel.json` already builds `frontend/` and publishes `frontend/dist`.
 
 `VITE_API_URL` is required because the deployed shell otherwise calls `/api` on
-the Vercel domain, where no backend exists. `VITE_WS_URL` is required for live
+the frontend domain, where no backend exists. `VITE_WS_URL` is required for live
 updates; without it the realtime client tries `wss://<frontend-host>/ws` and
 falls back to periodic polling.
 
