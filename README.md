@@ -135,6 +135,47 @@ sign-in still works. The browser console usually reports
 `The given origin is not allowed for the given client ID`; that means the
 current origin is missing from step 2.
 
+### Deploying the frontend to Vercel
+
+Vercel should host the **Vite frontend only**. The Express backend, WebSocket
+hub, MySQL database, and scheduler need a long-running host such as Render,
+Railway, Fly.io, or a VPS. Vercel serverless functions are not a drop-in
+replacement for `backend/server.js`.
+
+This repository is a monorepo: the Vite app is in `frontend/` and the
+repository root has no `package.json`. A root deployment without the included
+`vercel.json` has nothing to build, which is why Vercel returns **“page not
+found.”**
+
+Recommended setup:
+
+1. In Vercel, open **Project → Settings → General** and set **Root Directory**
+   to `frontend`.
+2. Keep the **Vite** framework preset. Build command `npm run build`, output
+   directory `dist`.
+3. Add these environment variables, then redeploy:
+
+   ```env
+   VITE_API_URL=https://your-backend.example.com
+   VITE_WS_URL=wss://your-backend.example.com/ws
+   VITE_GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
+   ```
+
+   `VITE_*` values are compiled into the build, so changing one requires a new
+   deployment.
+4. Add the Vercel domain to the backend `CORS_ORIGINS` and to the Google
+   **Authorized JavaScript origins**.
+5. Open `/agency` directly or refresh it. Both `vercel.json` files add the SPA
+   rewrite, so client-side routes return `index.html` instead of a 404.
+
+If you prefer to keep the Vercel Root Directory at the repository root, the root
+`vercel.json` already builds `frontend/` and publishes `frontend/dist`.
+
+`VITE_API_URL` is required because the deployed shell otherwise calls `/api` on
+the Vercel domain, where no backend exists. `VITE_WS_URL` is required for live
+updates; without it the realtime client tries `wss://<frontend-host>/ws` and
+falls back to periodic polling.
+
 ---
 
 ## 3. Demo logins
