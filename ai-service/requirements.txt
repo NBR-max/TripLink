@@ -1,0 +1,8 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+
+# Document OCR on macOS uses the built-in Vision framework, so no extra
+# Python package is required. On other platforms, install Tesseract plus:
+#   pytesseract
+#   Pillow
+# PDF OCR on non-macOS also needs a PDF renderer such as pdf2image + poppler.

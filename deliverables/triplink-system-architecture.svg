@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title desc">
+  <title id="title">TripLink System Architecture</title>
+  <desc id="desc">Travel Agency and Cab Driver use a React frontend, which connects through a Node Express API to MySQL and a Python AI Service.</desc>
+  <defs>
+    <style>
+      .title { font: 700 42px Arial, sans-serif; fill: #0f172a; }
+      .subtitle { font: 400 21px Arial, sans-serif; fill: #64748b; }
+      .cardTitle { font: 700 25px Arial, sans-serif; fill: #0f172a; }
+      .cardText { font: 400 20px Arial, sans-serif; fill: #475569; }
+      .tag { font: 600 18px Arial, sans-serif; fill: #0f766e; }
+      .line { stroke: #94a3b8; stroke-width: 4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+      .icon { fill: #0f766e; }
+    </style>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.08"/></filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/></marker>
+  </defs>
+  <rect width="1920" height="1080" fill="#ffffff"/>
+  <text x="960" y="82" text-anchor="middle" class="title">TripLink System Architecture</text>
+  <text x="960" y="120" text-anchor="middle" class="subtitle">Travel agency and cab-driver coordination platform</text>
+
+  <path class="line" marker-end="url(#arrow)" d="M430 347 V405 H960 V442"/>
+  <path class="line" marker-end="url(#arrow)" d="M1490 347 V405 H960"/>
+  <path class="line" marker-end="url(#arrow)" d="M960 594 V674"/>
+  <path class="line" marker-end="url(#arrow)" d="M890 875 H570 V930"/>
+  <path class="line" marker-end="url(#arrow)" d="M1030 875 H1350 V930"/>
+  <rect x="1000" y="618" width="230" height="37" rx="18" fill="#ecfdf5"/>
+  <text x="1115" y="643" text-anchor="middle" class="tag">REST API / JSON / JWT</text>
+
+  <g filter="url(#shadow)">
+    <rect x="155" y="175" width="550" height="172" rx="24" fill="#fff" stroke="#cbd5e1" stroke-width="3"/>
+    <rect x="1215" y="175" width="550" height="172" rx="24" fill="#fff" stroke="#cbd5e1" stroke-width="3"/>
+    <rect x="670" y="442" width="580" height="152" rx="24" fill="#f0fdfa" stroke="#14b8a6" stroke-width="3"/>
+    <rect x="590" y="674" width="740" height="201" rx="24" fill="#eff6ff" stroke="#38bdf8" stroke-width="3"/>
+    <rect x="155" y="930" width="830" height="120" rx="24" fill="#f8fafc" stroke="#cbd5e1" stroke-width="3"/>
+    <rect x="1035" y="930" width="730" height="120" rx="24" fill="#f5f3ff" stroke="#a78bfa" stroke-width="3"/>
+  </g>
+
+  <g class="icon"><path d="M205 232 h54 v63 h-54z M216 217 h32 v15 h-32z M270 250 h42 v45 h-42z M280 236 h22 v14 h-22z M215 247 h12 v12 h-12z M237 247 h12 v12 h-12z M215 270 h12 v12 h-12z M237 270 h12 v12 h-12z"/></g>
+  <text x="335" y="235" class="cardTitle">Travel Agency</text><text x="335" y="276" class="cardText">Publish rides</text><text x="335" y="310" class="cardText">Review documents</text>
+  <g class="icon"><path d="M1270 265 h92 l-12-35 h-66z M1282 265 v20 h12 v-20z M1338 265 v20 h12 v-20z M1286 220 h58 l8 15 h-74z M1297 274 a14 14 0 1 0 0 28 a14 14 0 0 0 0-28z M1340 274 a14 14 0 1 0 0 28 a14 14 0 0 0 0-28z"/></g>
+  <text x="1410" y="235" class="cardTitle">Cab Driver</text><text x="1410" y="276" class="cardText">Set availability</text><text x="1410" y="310" class="cardText">Upload documents</text>
+
+  <g class="icon"><rect x="735" y="485" width="60" height="42" rx="5"/><rect x="757" y="531" width="17" height="8"/><path d="M727 542 h78 v8 h-78z"/></g>
+  <text x="830" y="500" class="cardTitle">React Frontend</text><text x="830" y="538" class="cardText">Agency + Driver Console</text>
+
+  <g class="icon"><rect x="650" y="718" width="54" height="95" rx="5"/><rect x="665" y="733" width="24" height="5" fill="#fff"/><rect x="665" y="751" width="24" height="5" fill="#fff"/><circle cx="677" cy="787" r="6" fill="#fff"/></g>
+  <text x="740" y="720" class="cardTitle">Node.js + Express API</text>
+  <text x="740" y="760" class="cardText">Authentication  •  Ride Matching</text>
+  <text x="740" y="795" class="cardText">Document Verification  •  Allocation and Payments</text>
+  <rect x="740" y="823" width="415" height="2" fill="#bae6fd"/>
+  <text x="740" y="852" class="subtitle">Business logic, role access, and REST endpoints</text>
+
+  <g class="icon"><ellipse cx="225" cy="961" rx="35" ry="12"/><path d="M190 961 v54 c0 16 70 16 70 0 v-54"/><ellipse cx="225" cy="1015" rx="35" ry="12"/><path d="M190 988 c0 16 70 16 70 0" fill="none" stroke="#0f766e" stroke-width="5"/></g>
+  <text x="295" y="973" class="cardTitle">MySQL Database</text><text x="295" y="1012" class="cardText">Users · Drivers · Vehicles · Rides · Documents · Payments</text>
+  <g class="icon"><circle cx="1115" cy="986" r="31"/><path d="M1115 941 v90 M1070 986 h90 M1084 955 l62 62 M1146 955 l-62 62" fill="none" stroke="#0f766e" stroke-width="5"/></g>
+  <text x="1175" y="973" class="cardTitle">Python AI Service</text><text x="1175" y="1012" class="cardText">Compatibility scoring · Demand forecast</text>
+</svg>

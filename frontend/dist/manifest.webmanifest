@@ -1,0 +1,44 @@
+{
+  "name": "TripLink — An Intelligent AI Platform for Travel Agencies",
+  "short_name": "TripLink",
+  "description": "An intelligent AI platform for travel agencies: publish employee transport requirements, match independent drivers, track trips, and forecast demand.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "orientation": "any",
+  "categories": ["business", "travel", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Driver dashboard",
+      "short_name": "Driver",
+      "url": "/driver"
+    },
+    {
+      "name": "Agency dashboard",
+      "short_name": "Agency",
+      "url": "/agency"
+    }
+  ]
+}
