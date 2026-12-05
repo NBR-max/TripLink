@@ -4,7 +4,8 @@ import { useAuth } from '../../lib/auth';
 import FormField from '../../components/FormField';
 
 const vehicleTypes = ['sedan', 'suv', 'hatchback', 'van', 'mini_bus'];
-const shiftOptions = ['morning', 'afternoon', 'evening', 'night'];
+const shiftOptions = ['morning', 'afternoon', 'evening', 'night', 'any'];
+const shiftLabel = (value) => (value === 'any' ? 'Any shift' : `${value} shift`);
 
 export default function Preferences() {
   const { session } = useAuth();
@@ -98,7 +99,7 @@ export default function Preferences() {
               <div>
                 <p className="font-semibold">{pref.preferred_pickup_location} → {pref.preferred_destination}</p>
                 <div className="mt-2 flex flex-wrap gap-2 text-sm">
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-slate-600">{pref.preferred_shift} shift</span>
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium capitalize text-slate-600">{shiftLabel(pref.preferred_shift)}</span>
                   {pref.max_distance_km && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">Max {pref.max_distance_km} km</span>}
                   {(pref.preferred_pickup_lat != null || pref.preferred_destination_lat != null) ? (
                     <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
@@ -130,8 +131,11 @@ export default function Preferences() {
             <FormField label="Preferred destination"><input className="field" required value={form.preferred_destination} onChange={e => setForm({ ...form, preferred_destination: e.target.value })} /></FormField>
             <FormField label="Preferred shift">
               <select className="field capitalize" value={form.preferred_shift} onChange={e => setForm({ ...form, preferred_shift: e.target.value })}>
-                {shiftOptions.map(s => <option key={s} value={s}>{s}</option>)}
+                {shiftOptions.map(s => <option key={s} value={s}>{shiftLabel(s)}</option>)}
               </select>
+              <p className="mt-1 text-xs text-slate-500">
+                Choose “Any shift” to receive ride opportunities in every time window.
+              </p>
             </FormField>
             <FormField label="Max distance (km, optional)"><input className="field" type="number" min="1" value={form.max_distance_km} onChange={e => setForm({ ...form, max_distance_km: e.target.value })} /></FormField>
             <FormField label="Area match radius (km)">
