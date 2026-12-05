@@ -187,7 +187,7 @@ The app works without the AI service, but compatibility scores, demand forecasts
 
 7. Set `AI_SERVICE_URL` on the backend to this URL and redeploy the backend.
 
-**OCR on Linux:** the macOS Vision engine is unavailable in the cloud. `nixpacks.toml` installs Tesseract so image OCR still works. PDF OCR is only supported by the macOS engine; on Railway, a PDF upload returns an advisory `unavailable` result and the driver can enter the fields manually. Nothing is blocked.
+**OCR on Linux:** the macOS Vision engine is unavailable in the cloud. `railpack.json` installs Tesseract (`nixpacks.toml` covers older Nixpacks builds) so image OCR still works. PDF OCR is only supported by the macOS engine; on Railway, a PDF upload returns an advisory `unavailable` result and the driver can enter the fields manually. Nothing is blocked.
 
 ---
 

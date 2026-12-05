@@ -201,10 +201,22 @@ export default function DriverReview() {
                           </>
                         ) : (
                           <span className="text-slate-500">
-                            {doc.ocr_status === 'pending' ? 'Scanning…' : 'No scan available'}
+                            {doc.ocr_status === 'pending'
+                              ? 'Scanning…'
+                              : doc.ocr_status === 'unavailable'
+                                ? 'OCR unavailable for this file'
+                                : doc.ocr_status === 'failed'
+                                  ? 'OCR could not read this file'
+                                  : 'No scan available'}
                           </span>
                         )}
                       </div>
+
+                      {scanned && !doc.extracted_document_number && !doc.extracted_expiry_date && (
+                        <p className="mt-1 text-xs text-slate-500">
+                          Text was read, but no document number or expiry date was detected.
+                        </p>
+                      )}
 
                       {days !== null && days <= 30 && (
                         <p className="mt-1 text-xs font-medium text-amber-700">
