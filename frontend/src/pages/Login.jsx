@@ -307,9 +307,11 @@ export default function Login() {
           </div>
           <GoogleSignIn registration={{ role: registerRole, company_name: companyName, contact_person: contactPerson, phone, full_name: fullName }} onLogin={handleLogin} onError={handleGoogleError} />
 
-          <p className="mt-6 text-center text-xs text-slate-500">
-            {mode === 'login' ? 'Demo accounts are listed in the project README.' : 'Every agency reviews each driver independently.'}
-          </p>
+          {mode === 'register' && (
+            <p className="mt-6 text-center text-xs text-slate-500">
+              Every agency reviews each driver independently.
+            </p>
+          )}
         </div>
       </section>
     </main>
