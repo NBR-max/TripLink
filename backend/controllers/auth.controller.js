@@ -5,12 +5,14 @@
 
 const authService = require('../services/auth.service');
 const passwordResetService = require('../services/password-reset.service');
+const { validateEmailAddress, normalizeEmail } = require('../utils/email');
 const db = require('../config/db');
 
 // ─── REGISTER DRIVER ────────────────────────────────────────
 const registerDriver = async (req, res) => {
     try {
-        const { email, password, full_name, phone } = req.body;
+        const { password, full_name, phone } = req.body;
+        const email = normalizeEmail(req.body.email);
 
         // Validate required fields
         if (!email || !password || !full_name || !phone) {
@@ -28,8 +30,18 @@ const registerDriver = async (req, res) => {
             });
         }
 
+        // Reject misspelled or non-existent email domains before creating a user.
+        const emailCheck = await validateEmailAddress(email);
+        if (!emailCheck.valid) {
+            return res.status(400).json({
+                success: false,
+                message: emailCheck.message,
+                ...(emailCheck.suggestion ? { suggestion: emailCheck.suggestion } : {})
+            });
+        }
+
         // Call the service
-        const result = await authService.registerDriver(req.body);
+        const result = await authService.registerDriver({ ...req.body, email: emailCheck.email });
 
         // 201 = "Created" — a new resource was successfully created
         res.status(201).json({
@@ -58,7 +70,8 @@ const registerDriver = async (req, res) => {
 // ─── REGISTER AGENCY ────────────────────────────────────────
 const registerAgency = async (req, res) => {
     try {
-        const { email, password, company_name, contact_person, phone } = req.body;
+        const { password, company_name, contact_person, phone } = req.body;
+        const email = normalizeEmail(req.body.email);
 
         if (!email || !password || !company_name || !contact_person || !phone) {
             return res.status(400).json({
@@ -74,7 +87,16 @@ const registerAgency = async (req, res) => {
             });
         }
 
-        const result = await authService.registerAgency(req.body);
+        const emailCheck = await validateEmailAddress(email);
+        if (!emailCheck.valid) {
+            return res.status(400).json({
+                success: false,
+                message: emailCheck.message,
+                ...(emailCheck.suggestion ? { suggestion: emailCheck.suggestion } : {})
+            });
+        }
+
+        const result = await authService.registerAgency({ ...req.body, email: emailCheck.email });
 
         res.status(201).json({
             success: true,
@@ -100,7 +122,8 @@ const registerAgency = async (req, res) => {
 // ─── LOGIN (both drivers and agencies) ──────────────────────
 const login = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const email = normalizeEmail(req.body.email);
+        const { password } = req.body;
 
         if (!email || !password) {
             return res.status(400).json({
@@ -201,7 +224,8 @@ const getMe = async (req, res) => {
 // Step 1: generate a one-time code for the account's email or phone.
 const forgotPassword = async (req, res) => {
     try {
-        const identifier = String(req.body.identifier || '').trim();
+        const rawIdentifier = String(req.body.identifier || '').trim();
+        const identifier = rawIdentifier.includes('@') ? normalizeEmail(rawIdentifier) : rawIdentifier;
         if (!identifier) {
             return res.status(400).json({
                 success: false,

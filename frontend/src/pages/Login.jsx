@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { validateEmail } from '../lib/email';
 import PasswordField from '../components/PasswordField';
 import ThemeToggle from '../components/ThemeToggle';
 
@@ -138,6 +139,7 @@ export default function Login() {
   const [fullName, setFullName] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const emailCheck = useMemo(() => validateEmail(email), [email]);
 
   const handleLogin = (data) => {
     login(data);
@@ -168,6 +170,12 @@ export default function Login() {
 
   const submit = async (event) => {
     event.preventDefault();
+    // A new account must use a real, correctly spelled email domain. Existing
+    // accounts are still allowed to sign in even if their old domain is odd.
+    if (mode === 'register' && !emailCheck.valid) {
+      setError(emailCheck.message);
+      return;
+    }
     setLoading(true); setError('');
     try {
       if (mode === 'register' && registerRole === 'agency') {
@@ -303,10 +311,37 @@ export default function Login() {
               </>
             )}
 
-            <label>
-              <span className="field-label">Email address</span>
-              <input className="field" type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="agency@example.com" autoComplete="email" />
-            </label>
+            <div>
+              <label htmlFor="auth-email" className="field-label">Email address</label>
+              <input
+                id="auth-email"
+                className="field"
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                required
+                placeholder="agency@example.com"
+                autoComplete="email"
+                aria-invalid={Boolean(email) && !emailCheck.valid}
+              />
+              {emailCheck.suggestion ? (
+                <p className="mt-1.5 text-xs text-amber-700">
+                  Did you mean{' '}
+                  <button
+                    type="button"
+                    onClick={() => setEmail(emailCheck.suggestion)}
+                    className="font-semibold underline decoration-amber-700/40 underline-offset-2 hover:text-amber-800"
+                  >
+                    {emailCheck.suggestion}
+                  </button>
+                  ?
+                </p>
+              ) : (
+                mode === 'register' && email && !emailCheck.valid && (
+                  <p className="mt-1.5 text-xs text-rose-600">{emailCheck.message}</p>
+                )
+              )}
+            </div>
             <PasswordField
               label="Password"
               minLength="6"

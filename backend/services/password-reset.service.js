@@ -19,6 +19,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 const db = require('../config/db');
+const { findDomainSuggestion } = require('../utils/email');
 
 const CODE_TTL_MINUTES = 10;
 const MAX_ATTEMPTS = 5;
@@ -176,7 +177,17 @@ const findAccount = async (rawIdentifier) => {
 const requestReset = async (identifier) => {
     const account = await findAccount(identifier);
     if (!account) {
-        throw { status: 404, message: 'No account was found with that email or phone number' };
+        // A misspelled provider domain is a likely reason the account was not
+        // found, so name the correct spelling instead of a generic "not found".
+        const trimmed = String(identifier || '').trim();
+        const domain = trimmed.includes('@') ? trimmed.split('@').pop().toLowerCase() : '';
+        const suggestion = domain ? findDomainSuggestion(domain) : null;
+        throw {
+            status: 404,
+            message: suggestion
+                ? `No account was found with that email. Did you mean ${trimmed.split('@')[0]}@${suggestion}?`
+                : 'No account was found with that email or phone number'
+        };
     }
     if (account.user.auth_provider === 'google' || !account.user.password_hash) {
         throw { status: 400, message: 'This account uses Google sign-in. Choose Continue with Google instead.' };

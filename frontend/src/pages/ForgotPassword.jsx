@@ -2,9 +2,10 @@
 // Three-step password recovery: request a code by email or phone, verify it,
 // then choose a new password. The backend stores only a hash of the code.
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
+import { looksLikeEmail, validateEmail } from '../lib/email';
 import PasswordField from '../components/PasswordField';
 import ThemeToggle from '../components/ThemeToggle';
 
@@ -40,6 +41,10 @@ export default function ForgotPassword() {
   const [loading, setLoading] = useState(false);
 
   const copy = STEP_COPY[step];
+  const emailCheck = useMemo(
+    () => (looksLikeEmail(identifier) ? validateEmail(identifier) : null),
+    [identifier]
+  );
 
   const startOver = () => {
     setStep('request');
@@ -53,6 +58,12 @@ export default function ForgotPassword() {
 
   const requestCode = async (event) => {
     event?.preventDefault();
+    // Only email-shaped input is checked here; a phone number is passed through
+    // and validated by the backend.
+    if (looksLikeEmail(identifier) && !emailCheck?.valid) {
+      setError(emailCheck?.message || 'Enter a valid email address');
+      return;
+    }
     setLoading(true);
     setError('');
     try {
@@ -119,17 +130,36 @@ export default function ForgotPassword() {
 
         {step === 'request' && (
           <form onSubmit={requestCode} className="mt-6 space-y-4">
-            <label>
-              <span className="field-label">Email address or phone number</span>
+            <div>
+              <label htmlFor="reset-identifier" className="field-label">Email address or phone number</label>
               <input
+                id="reset-identifier"
                 className="field"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 required
                 autoComplete="username"
                 placeholder="agency@example.com or 9876543210"
+                aria-invalid={Boolean(emailCheck && !emailCheck.valid && !emailCheck.empty)}
               />
-            </label>
+              {emailCheck?.suggestion ? (
+                <p className="mt-1.5 text-xs text-amber-700">
+                  Did you mean{' '}
+                  <button
+                    type="button"
+                    onClick={() => setIdentifier(emailCheck.suggestion)}
+                    className="font-semibold underline decoration-amber-700/40 underline-offset-2 hover:text-amber-800"
+                  >
+                    {emailCheck.suggestion}
+                  </button>
+                  ?
+                </p>
+              ) : (
+                emailCheck && !emailCheck.valid && !emailCheck.empty && (
+                  <p className="mt-1.5 text-xs text-rose-600">{emailCheck.message}</p>
+                )
+              )}
+            </div>
 
             {error && <p className="rounded-lg bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{error}</p>}
 

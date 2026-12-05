@@ -332,6 +332,7 @@ Run through this list before a demo:
 - [ ] An image document upload returns OCR fields (Tesseract on Railway).
 - [ ] Forgot password shows a code for a demo account, accepts it, and the new password works.
 - [ ] The eye button reveals and hides every password field.
+- [ ] Registering with `sha1@gmailcom.com` is rejected and suggests `sha1@gmail.com`.
 - [ ] Refreshing `/agency` does not return a 404.
 
 ---
