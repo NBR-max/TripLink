@@ -11,9 +11,11 @@ const db = require('../config/db');
 const {
     computeReconfirmationDeadline,
     toSqlDateTime,
-    isPastPickup
+    isPastPickup,
+    isWithinPickupWindow,
+    vehicleRankSql
 } = require('../utils/rules');
-const { vehicleRankSql } = require('../utils/rules');
+const { URGENT_PICKUP_WINDOW_MINUTES } = require('../config/constants');
 const { logRideEvent } = require('../utils/audit');
 const { notifyUser, notifyUsers, getAgencyUserId } = require('../utils/notify');
 const { findScheduleConflict } = require('./allocation.service');
@@ -374,10 +376,25 @@ const respondToReconfirmation = async (driverId, rideId, reconfirmed) => {
 };
 
 // ─── LAST-MINUTE BOARD ──────────────────────────────────────
+// Two kinds of ride appear here:
+//   1. A true last-minute ride: its primary cancelled and every backup was
+//      exhausted. It stays claimable until pickup.
+//   2. An urgent normal ride: still open, still unassigned, and its pickup is
+//      within URGENT_PICKUP_WINDOW_MINUTES. This is a visibility aid only; the
+//      eligibility rules do not change.
 const getLastMinuteRides = async (driverId) => {
     const [rides] = await db.query(
         `SELECT r.*, a.company_name AS agency_name, a.phone AS agency_phone,
-                ra.response AS my_response
+                ra.response AS my_response,
+                CASE
+                    WHEN r.is_last_minute = TRUE THEN 'last_minute'
+                    ELSE 'pickup_soon'
+                END AS urgent_source,
+                TIMESTAMPDIFF(
+                    MINUTE,
+                    NOW(),
+                    TIMESTAMP(r.pickup_date, r.pickup_time)
+                ) AS minutes_to_pickup
          FROM rides r
          JOIN agencies a ON r.agency_id = a.id
          JOIN agency_driver_verifications adv
@@ -386,10 +403,24 @@ const getLastMinuteRides = async (driverId) => {
           AND adv.status = 'approved'
          LEFT JOIN ride_applications ra
            ON ra.ride_id = r.id AND ra.driver_id = ?
-         WHERE r.is_last_minute = TRUE
-           AND r.status = 'open'
+         WHERE r.status = 'open'
            AND r.acceptance_deadline > NOW()
            AND TIMESTAMP(r.pickup_date, r.pickup_time) > NOW()
+           AND (
+                r.is_last_minute = TRUE
+                OR (
+                    TIMESTAMP(r.pickup_date, r.pickup_time)
+                        <= DATE_ADD(NOW(), INTERVAL ? MINUTE)
+                    AND NOT EXISTS (
+                        SELECT 1 FROM ride_assignments active
+                        WHERE active.ride_id = r.id
+                          AND active.status IN (
+                              'confirmed',
+                              'reconfirmation_pending'
+                          )
+                    )
+                )
+           )
            AND EXISTS (
                SELECT 1 FROM vehicles v
                WHERE v.driver_id = ?
@@ -398,7 +429,7 @@ const getLastMinuteRides = async (driverId) => {
                  AND v.seating_capacity >= r.employee_count
            )
          ORDER BY r.pickup_date ASC, r.pickup_time ASC`,
-        [driverId, driverId, driverId]
+        [driverId, driverId, URGENT_PICKUP_WINDOW_MINUTES, driverId]
     );
 
     return rides;
@@ -411,7 +442,7 @@ const claimLastMinuteRide = async (driverId, rideId) => {
 
         const [rides] = await connection.query(
             `SELECT * FROM rides
-             WHERE id = ? AND is_last_minute = TRUE AND status = 'open'
+             WHERE id = ? AND status = 'open'
              FOR UPDATE`,
             [rideId]
         );
@@ -429,6 +460,39 @@ const claimLastMinuteRide = async (driverId, rideId) => {
             );
             await connection.commit();
             throw { status: 400, message: 'This ride expired at its pickup time' };
+        }
+
+        const [windows] = await connection.query(
+            `SELECT (acceptance_deadline > NOW()) AS acceptance_open
+             FROM rides WHERE id = ?`,
+            [rideId]
+        );
+        if (!Number(windows[0]?.acceptance_open)) {
+            throw { status: 400, message: 'The acceptance window for this ride has closed' };
+        }
+
+        // A true last-minute ride is always claimable. A normal open ride is
+        // claimable here only when nobody is assigned and pickup is close.
+        if (!ride.is_last_minute) {
+            const [active] = await connection.query(
+                `SELECT 1 FROM ride_assignments
+                 WHERE ride_id = ?
+                   AND status IN ('confirmed', 'reconfirmation_pending')
+                 LIMIT 1`,
+                [rideId]
+            );
+            if (active.length > 0) {
+                throw { status: 400, message: 'A driver is already assigned to this ride' };
+            }
+            if (
+                !isWithinPickupWindow(
+                    ride.pickup_date,
+                    ride.pickup_time,
+                    URGENT_PICKUP_WINDOW_MINUTES
+                )
+            ) {
+                throw { status: 400, message: 'This ride is not on the last-minute board' };
+            }
         }
 
         const [approval] = await connection.query(
@@ -483,11 +547,24 @@ const claimLastMinuteRide = async (driverId, rideId) => {
             [rideId, driverId, vehicle.id]
         );
 
-        // No active primary exists on a last-minute ride, so this insert is safe.
+        // A driver may already have a cancelled (or backup) row for this ride.
+        // The unique key is (ride_id, driver_id), so reactivate that row instead
+        // of failing with a duplicate-entry error.
         await connection.query(
             `INSERT INTO ride_assignments
-                (ride_id, driver_id, vehicle_id, assignment_type, status)
-             VALUES (?, ?, ?, 'primary', 'confirmed')`,
+                (ride_id, driver_id, vehicle_id, assignment_type, status,
+                 backup_order, cancelled_at, cancellation_reason, assigned_at)
+             VALUES (?, ?, ?, 'primary', 'confirmed', NULL, NULL, NULL, NOW())
+             ON DUPLICATE KEY UPDATE
+                vehicle_id = VALUES(vehicle_id),
+                assignment_type = 'primary',
+                status = 'confirmed',
+                backup_order = NULL,
+                reconfirmation_deadline = NULL,
+                reconfirmation_requested_at = NULL,
+                cancelled_at = NULL,
+                cancellation_reason = NULL,
+                assigned_at = NOW()`,
             [rideId, driverId, vehicle.id]
         );
 

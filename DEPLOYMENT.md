@@ -123,9 +123,11 @@ The demo seed deletes only accounts ending in `@triplink.demo`. Do not run it on
    AI_SERVICE_API_KEY=<same-value-as-the-ai-service>
    GOOGLE_CLIENT_ID=<your-google-web-client-id>
    DISABLE_SCHEDULER=false
+   TZ=Asia/Kolkata
+   DB_TIME_ZONE=+05:30
    ```
 
-   `PORT` is provided by Railway. Do not set it manually.
+   `PORT` is provided by Railway. Do not set it manually. Ride times are stored as IST wall-clock values; `TZ` keeps Node in the same zone and `DB_TIME_ZONE` sets the MySQL session zone, so pickup and deadline comparisons use the same clock.
 
 5. Open **Settings → Networking → Generate Domain**. You will get a URL such as:
 

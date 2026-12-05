@@ -17,7 +17,8 @@ const {
     toSqlDateTime,
     combineDateAndTime,
     computeReconfirmationDeadline,
-    isPastPickup
+    isPastPickup,
+    isWithinPickupWindow
 } = require('../utils/rules');
 
 // ─── SHIFT WINDOWS ──────────────────────────────────────────
@@ -163,4 +164,13 @@ test('a last-minute ride expires exactly at pickup time', () => {
 
 test('isPastPickup returns false when the pickup is unknown', () => {
     assert.equal(isPastPickup(null, null, new Date()), false);
+});
+
+// ─── URGENT PICKUP WINDOW ───────────────────────────────────
+test('urgent window: an unassigned ride is urgent only inside the window', () => {
+    const now = new Date('2026-11-28T10:00:00');
+    assert.equal(isWithinPickupWindow('2026-11-28', '10:30:00', 30, now), true);
+    assert.equal(isWithinPickupWindow('2026-11-28', '10:31:00', 30, now), false);
+    assert.equal(isWithinPickupWindow('2026-11-28', '10:00:00', 30, now), false);
+    assert.equal(isWithinPickupWindow('2026-11-28', '09:59:00', 30, now), false);
 });

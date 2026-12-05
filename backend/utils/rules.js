@@ -87,6 +87,20 @@ const isPastPickup = (pickupDate, pickupTime, now = new Date()) => {
     return pickupAt.getTime() <= now.getTime();
 };
 
+// A normal open ride becomes an "urgent" rescue candidate when its pickup is
+// still in the future but no more than `minutes` away.
+const isWithinPickupWindow = (
+    pickupDate,
+    pickupTime,
+    minutes,
+    now = new Date()
+) => {
+    const pickupAt = combineDateAndTime(pickupDate, pickupTime);
+    if (!pickupAt) return false;
+    const remaining = pickupAt.getTime() - now.getTime();
+    return remaining > 0 && remaining <= Number(minutes) * 60 * 1000;
+};
+
 module.exports = {
     getShiftFromTime,
     vehicleCanServe,
@@ -95,5 +109,6 @@ module.exports = {
     toSqlDateTime,
     combineDateAndTime,
     computeReconfirmationDeadline,
-    isPastPickup
+    isPastPickup,
+    isWithinPickupWindow
 };

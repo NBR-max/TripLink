@@ -260,6 +260,8 @@ The seed also adds **six weeks of back-dated completed rides** for both agencies
 | Conflict window covers primary **and** backup | `allocation.service.js` |
 | Reconfirmation deadline = `min(now+30, pickup−15)`, floor `now+5` | `computeReconfirmationDeadline` |
 | A last-minute ride expires at pickup | `isPastPickup`, scheduler |
+| The last-minute board also shows unassigned rides with pickup within 30 minutes | `cancellation.service.js`, `URGENT_PICKUP_WINDOW_MINUTES` |
+| Ride wall-clock times use IST in both Node and the MySQL session | `server.js`, `config/db.js` |
 | Paid amount is locked | `payment.service.js` |
 | A driver can only raise a demand for their own assigned trip | `requestTripCompletion` |
 | GPS is informational; it never changes allocation or payment | `tracking.service.js` |
@@ -330,7 +332,7 @@ cd backend && npm test
 cd ai-service && python -m unittest discover -s tests
 ```
 
-Backend tests cover shift boundaries, vehicle rank, time helpers, the reconfirmation formula, last-minute expiry, the haversine distance used by tracking/ETA/area matching, the text-or-area preference evaluator, the explainable demand-forecast fallback (zero-filled weekdays, route fallback, fleet shortfall, empty history), and realtime hub safety. AI tests cover text and GPS compatibility scoring, the same demand-forecast rules, the advisory trip-time estimate, and document OCR field parsing (licence, RC, insurance, PAN/Aadhaar, expiry formats, and expiry warnings).
+Backend tests cover shift boundaries, vehicle rank, time helpers, the reconfirmation formula, last-minute expiry, the 30-minute urgent-pickup window, the haversine distance used by tracking/ETA/area matching, the text-or-area preference evaluator, the explainable demand-forecast fallback (zero-filled weekdays, route fallback, fleet shortfall, empty history), and realtime hub safety. AI tests cover text and GPS compatibility scoring, the same demand-forecast rules, the advisory trip-time estimate, and document OCR field parsing (licence, RC, insurance, PAN/Aadhaar, expiry formats, and expiry warnings).
 
 The service worker and WebSocket are deliberately **not** unit-tested; they are thin layers over REST, and the app still works with polling when the socket is unavailable. Smoke-test them in the browser as described in `docs/02-viva-guide.md`.
 

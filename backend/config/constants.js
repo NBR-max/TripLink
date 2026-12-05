@@ -55,6 +55,13 @@ const RECONFIRM_PICKUP_BUFFER_MINUTES = Number(
 );
 const RECONFIRM_FLOOR_MINUTES = Number(process.env.RECONFIRM_FLOOR_MINUTES || 5);
 
+// A normal open ride with no accepted driver joins the last-minute board when
+// its pickup is this close. True last-minute rides (a primary cancelled and no
+// backup was left) are always shown regardless of this window.
+const URGENT_PICKUP_WINDOW_MINUTES = Number(
+    process.env.URGENT_PICKUP_WINDOW_MINUTES || 30
+);
+
 module.exports = {
     VEHICLE_RANK,
     VEHICLE_TYPES,
@@ -66,5 +73,6 @@ module.exports = {
     CONFLICT_WINDOW_MINUTES,
     RECONFIRM_MAX_MINUTES,
     RECONFIRM_PICKUP_BUFFER_MINUTES,
-    RECONFIRM_FLOOR_MINUTES
+    RECONFIRM_FLOOR_MINUTES,
+    URGENT_PICKUP_WINDOW_MINUTES
 };

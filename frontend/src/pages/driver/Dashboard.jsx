@@ -180,7 +180,7 @@ export default function DriverDashboard() {
       <section className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Metric label="Matching rides" value={matching.length} tone="sky" detail="Fit your preferences" />
         <Metric label="Open opportunities" value={opportunities.length} tone="violet" detail="All available rides" />
-        <Metric label="Last-minute rides" value={lastMinute.length} tone="amber" detail="Urgent pickups" />
+        <Metric label="Last-minute rides" value={lastMinute.length} tone="amber" detail="Abandoned or pickup soon" />
         <Metric label="Paid earnings" value={formatMoney(payments?.metrics?.paid_amount || 0)} tone="emerald" detail={`${formatMoney(payments?.metrics?.pending_amount || 0)} pending`} />
       </section>
 
@@ -212,6 +212,12 @@ export default function DriverDashboard() {
             <button key={key} onClick={() => setTab(key)} className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${tab === key ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-600 hover:text-slate-800'}`}>{label}</button>
           ))}
         </div>
+
+        {tab === 'lastMinute' && (
+          <p className="mt-3 text-xs text-slate-500">
+            Includes abandoned rides and unassigned rides with pickup in the next 30 minutes.
+          </p>
+        )}
 
         <div className="mt-5 space-y-3">
           {tab === 'matching' && (matching.length === 0
@@ -247,7 +253,7 @@ export default function DriverDashboard() {
               ))
           )}
           {tab === 'lastMinute' && (lastMinute.length === 0
-            ? <EmptyState text="No last-minute rides available." />
+            ? <EmptyState text="No last-minute or pickup-soon rides available." />
             : lastMinute.map(ride => <LastMinuteCard key={ride.id} ride={ride} onClaim={claimLastMinute} />)
           )}
         </div>
@@ -521,13 +527,25 @@ function AssignedTripPanel({ ride, token, sharing, myLocation, onToggleShare }) 
 }
 
 function LastMinuteCard({ ride, onClaim }) {
+  const isRecovery = ride.urgent_source === 'last_minute';
+  const minutes = Number(ride.minutes_to_pickup);
+  const minutesLabel = Number.isFinite(minutes) && minutes >= 0 ? `${minutes} min` : null;
+
   return (
     <div className="panel border-l-4 border-l-amber-500 p-5">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">URGENT</span>
-        <p className="font-semibold">{ride.pickup_location} → {ride.destination}</p>
+        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${isRecovery ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-700'}`}>
+          {isRecovery
+            ? 'Driver cancelled — no backup left'
+            : minutesLabel
+              ? `Pickup in ${minutesLabel} — no driver yet`
+              : 'Pickup soon — no driver yet'}
+        </span>
       </div>
+      <p className="mt-2 font-semibold">{ride.pickup_location} → {ride.destination}</p>
       <p className="mt-1 text-sm text-slate-500">
+        {ride.agency_name ? `${ride.agency_name} · ` : ''}
         {ride.pickup_date ? new Date(`${ride.pickup_date}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : ''} at {String(ride.pickup_time || '').slice(0, 5)} · <span className="capitalize">{(ride.vehicle_type_required || '').replace('_', ' ')}</span>
       </p>
       {ride.expected_amount && <p className="mt-1 text-sm font-semibold text-emerald-700">{new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(ride.expected_amount)}</p>}

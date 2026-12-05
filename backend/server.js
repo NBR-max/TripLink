@@ -1,3 +1,8 @@
+// Ride times are entered and displayed as IST wall-clock values. Keep the
+// Node process in the same zone so date parsing, reconfirmation deadlines, and
+// Date values sent to MySQL agree with the database session (see config/db.js).
+process.env.TZ = process.env.TZ || 'Asia/Kolkata';
+
 const path = require('path');
 const http = require('http');
 const express = require('express');
