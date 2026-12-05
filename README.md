@@ -109,7 +109,8 @@ development origin and the production domain.
    - `https://your-frontend.example.com` for production
 
    Add each preview or alternate domain separately; Google does not accept
-   wildcards. `localhost` and `127.0.0.1` are different origins.
+   wildcards. `localhost` and `127.0.0.1` are different origins. This project's
+   deployed site is `https://triplinktl.netlify.app`.
 3. **Authorized redirect URIs** are not required for this button. It returns an
    ID token to the page and the backend verifies it with
    `google-auth-library`.

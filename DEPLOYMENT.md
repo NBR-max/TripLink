@@ -259,10 +259,13 @@ If Netlify ignores the config file and asks for build settings, enter them manua
 
    ```text
    http://localhost:5173
+   https://triplinktl.netlify.app
    https://your-frontend.example.com
    ```
 
-   Use your Netlify or Vercel URL here.
+   Use your Netlify or Vercel URL here. The deployed TripLink site uses
+   `https://triplinktl.netlify.app`. Add each origin separately; Google does
+   not accept wildcards or paths.
 
 3. Keep the same client ID in:
    - Railway backend: `GOOGLE_CLIENT_ID`
@@ -271,6 +274,8 @@ If Netlify ignores the config file and asks for build settings, enter them manua
 5. Use HTTPS. Google sign-in does not work on plain HTTP except localhost.
 
 No redirect URI is needed for the current button; it returns an ID token to the page and the backend verifies it.
+
+A first-time Google user is created automatically. On the **Create account** tab, the selected agency/driver fields are sent with the verified Google ID token, so no TripLink password is needed. Choosing Google on the sign-in tab for a new email switches to the registration form and prefills the verified name and email.
 
 ---
 

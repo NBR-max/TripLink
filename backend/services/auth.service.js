@@ -239,14 +239,23 @@ const loginWithGoogle = async (credential, registrationData) => {
     }
 
     const { role, company_name, contact_person, phone, full_name } = registrationData || {};
+    // The Google token was already verified above, so echoing its display name
+    // and email back to the browser is safe. The client uses them to prefill
+    // the registration form after a first-time Google sign-up.
+    const needsRegistration = (message) => ({
+        status: 400,
+        code: 'REGISTRATION_REQUIRED',
+        message,
+        google: { email: googleUser.email, name: googleUser.name || '' }
+    });
     if (!['agency', 'driver'].includes(role)) {
-        throw { status: 400, code: 'REGISTRATION_REQUIRED', message: 'Choose whether you are a travel agency or cab driver' };
+        throw needsRegistration('Choose whether you are a travel agency or cab driver');
     }
     if (role === 'agency' && (!company_name || !contact_person || !phone)) {
-        throw { status: 400, code: 'REGISTRATION_REQUIRED', message: 'Agency name, contact person, and phone are required for first Google sign-in' };
+        throw needsRegistration('Agency name, contact person, and phone are required for first Google sign-in');
     }
     if (role === 'driver' && (!full_name || !phone)) {
-        throw { status: 400, code: 'REGISTRATION_REQUIRED', message: 'Full name and phone are required for first Google sign-in' };
+        throw needsRegistration('Full name and phone are required for first Google sign-in');
     }
 
     const connection = await db.getConnection();

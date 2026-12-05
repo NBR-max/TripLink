@@ -27,6 +27,7 @@ const request = async (path, { method = 'GET', body, token } = {}) => {
     // Some flows need to react to a specific reason (for example a first-time
     // Google sign-in that still needs the registration form).
     if (payload.code) error.code = payload.code;
+    if (payload.google) error.google = payload.google;
     throw error;
   }
   return payload.data;

@@ -4,7 +4,7 @@ import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import ThemeToggle from '../components/ThemeToggle';
 
-function GoogleSignIn({ registration, onLogin, onError }) {
+function GoogleSignIn({ registration, action = 'login', onLogin, onError }) {
   const element = useRef(null);
   // Keep the latest form values and handlers in refs so typing in the form
   // does not re-initialise the Google button on every keystroke.
@@ -20,6 +20,7 @@ function GoogleSignIn({ registration, onLogin, onError }) {
     let cancelled = false;
     let timeout;
     let script;
+    setStatus('loading');
 
     const showUnavailable = () => {
       if (!cancelled) setStatus('unavailable');
@@ -35,7 +36,7 @@ function GoogleSignIn({ registration, onLogin, onError }) {
               const data = await api.loginWithGoogle(credential, registrationRef.current);
               handlers.current.onLogin(data);
             } catch (error) {
-              handlers.current.onError(error.message, error.code);
+              handlers.current.onError(error);
             }
           }
         });
@@ -47,7 +48,10 @@ function GoogleSignIn({ registration, onLogin, onError }) {
           shape: 'rectangular',
           logo_alignment: 'left',
           width,
-          text: 'continue_with'
+          // Google's button has a dedicated "Sign up with Google" label. Use
+          // it on the Create account tab so first-time users are not told to
+          // "sign in" when they do not have a TripLink account yet.
+          text: action === 'register' ? 'signup_with' : 'continue_with'
         });
         setStatus('ready');
       } catch {
@@ -85,7 +89,7 @@ function GoogleSignIn({ registration, onLogin, onError }) {
       script?.removeEventListener('load', render);
       script?.removeEventListener('error', showUnavailable);
     };
-  }, [clientId]);
+  }, [clientId, action]);
 
   if (!clientId) {
     return (
@@ -102,6 +106,12 @@ function GoogleSignIn({ registration, onLogin, onError }) {
         <p className="mt-2 text-center text-xs leading-5 text-slate-500">
           Google sign-in could not load on this address. Use email and password, or add this
           deployment origin in the Google Cloud console.
+        </p>
+      )}
+      {status === 'ready' && action === 'register' && (
+        <p className="mt-2 text-center text-xs leading-5 text-slate-500">
+          No TripLink password is needed. Your Google email creates the account, and the
+          details above become your agency or driver profile.
         </p>
       )}
     </div>
@@ -138,11 +148,21 @@ export default function Login() {
     setError('');
   };
 
-  const handleGoogleError = (message, code) => {
-    setError(message);
+  const handleGoogleError = (error) => {
+    setError(error.message);
     // A first-time Google user still needs the agency/driver fields, so move
-    // them to the registration form instead of leaving them on sign-in.
-    if (code === 'REGISTRATION_REQUIRED') setMode('register');
+    // them to the registration form instead of leaving them on sign-in. The
+    // backend echoes the verified Google email and name so the form does not
+    // start empty.
+    if (error.code === 'REGISTRATION_REQUIRED') {
+      const google = error.google || {};
+      if (google.email) setEmail((current) => current || google.email);
+      if (google.name) {
+        setFullName((current) => current || google.name);
+        setContactPerson((current) => current || google.name);
+      }
+      setMode('register');
+    }
   };
 
   const submit = async (event) => {
@@ -305,7 +325,7 @@ export default function Login() {
             or
             <span className="h-px flex-1 bg-slate-200" />
           </div>
-          <GoogleSignIn registration={{ role: registerRole, company_name: companyName, contact_person: contactPerson, phone, full_name: fullName }} onLogin={handleLogin} onError={handleGoogleError} />
+          <GoogleSignIn action={mode} registration={{ role: registerRole, company_name: companyName, contact_person: contactPerson, phone, full_name: fullName }} onLogin={handleLogin} onError={handleGoogleError} />
 
           {mode === 'register' && (
             <p className="mt-6 text-center text-xs text-slate-500">

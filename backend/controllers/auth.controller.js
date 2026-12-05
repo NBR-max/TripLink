@@ -140,7 +140,8 @@ const googleLogin = async (req, res) => {
         res.status(error.status || 500).json({
             success: false,
             message: error.message || 'Google sign-in failed',
-            ...(error.code ? { code: error.code } : {})
+            ...(error.code ? { code: error.code } : {}),
+            ...(error.google ? { google: error.google } : {})
         });
     }
 };
