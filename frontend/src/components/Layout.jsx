@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { useRealtime } from '../lib/realtime';
+import ConfirmDialog from './ConfirmDialog';
 import NotificationBell from './NotificationBell';
 import InstallAppButton from './InstallAppButton';
 import ThemeToggle from './ThemeToggle';
@@ -24,6 +26,7 @@ export default function Layout({ children }) {
   const { session, logout } = useAuth();
   const { connected } = useRealtime();
   const navigate = useNavigate();
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
   const isDriver = session?.user?.role === 'driver';
   const nav = isDriver ? driverNav : agencyNav;
   const displayName = isDriver
@@ -34,9 +37,10 @@ export default function Layout({ children }) {
   const home = isDriver ? '/driver' : '/agency';
   const initials = displayName.trim().slice(0, 1).toUpperCase();
 
-  const handleLogout = () => {
+  const confirmLogout = () => {
+    setConfirmingLogout(false);
     logout();
-    navigate('/');
+    navigate('/', { replace: true });
   };
 
   return (
@@ -92,7 +96,7 @@ export default function Layout({ children }) {
                 <span className="block text-[11px] text-slate-500">{subtitle}</span>
               </span>
             </div>
-            <button onClick={handleLogout} className="btn-secondary">
+            <button onClick={() => setConfirmingLogout(true)} className="btn-secondary">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4" aria-hidden="true">
                 <path d="M15 17l5-5-5-5M20 12H9M12 3H5v18h7" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
@@ -116,6 +120,16 @@ export default function Layout({ children }) {
       </header>
 
       <main id="main-content" className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">{children}</main>
+
+      <ConfirmDialog
+        open={confirmingLogout}
+        title="Do you want to exit?"
+        description="You will be signed out of TripLink and returned to the login page."
+        confirmLabel="Yes, sign out"
+        cancelLabel="Stay signed in"
+        onConfirm={confirmLogout}
+        onCancel={() => setConfirmingLogout(false)}
+      />
     </div>
   );
 }

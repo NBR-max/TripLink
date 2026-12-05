@@ -1,24 +1,23 @@
 // lib/theme.jsx
-// Light/dark theme with a saved preference and a system default.
+// Light/dark theme with a saved preference. Light is the default; the app no
+// longer follows the operating system unless the person chooses dark.
 //
 // The class lives on <html> so every page (and the native form controls via
 // color-scheme) can react to it. index.html applies the saved theme before
-// React loads to avoid a white flash on a dark screen.
+// React loads to avoid a flash of the wrong theme.
 
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'triplink_theme';
+const DEFAULT_THEME = 'light';
 const ThemeContext = createContext(null);
-
-const systemTheme = () =>
-  window.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light';
 
 const savedTheme = () => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved === 'light' || saved === 'dark') return saved;
   } catch {
-    // Private mode can block localStorage; fall back to the system setting.
+    // Private mode can block localStorage; the light default still works.
   }
   return null;
 };
@@ -32,27 +31,13 @@ const applyTheme = (theme) => {
 };
 
 export function ThemeProvider({ children }) {
-  const [theme, setThemeState] = useState(() => savedTheme() || systemTheme());
-  // Until the person presses the toggle, keep following the system setting.
-  const explicit = useRef(null);
-  if (explicit.current === null) explicit.current = Boolean(savedTheme());
+  const [theme, setThemeState] = useState(() => savedTheme() || DEFAULT_THEME);
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
 
-  useEffect(() => {
-    const query = window.matchMedia?.('(prefers-color-scheme: dark)');
-    if (!query) return undefined;
-    const onChange = (event) => {
-      if (!explicit.current) setThemeState(event.matches ? 'dark' : 'light');
-    };
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, []);
-
   const choose = (next) => {
-    explicit.current = true;
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {

@@ -13,13 +13,11 @@
     <meta name="apple-mobile-web-app-title" content="TripLink" />
     <title>TripLink — An Intelligent AI Platform for Travel Agencies</title>
     <script>
-      // Apply the saved theme before the first paint to avoid a white flash.
+      // Apply the saved theme before the first paint. Light is the default.
       (function () {
         try {
           var saved = localStorage.getItem('triplink_theme');
-          var dark = saved
-            ? saved === 'dark'
-            : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var dark = saved === 'dark';
           if (dark) document.documentElement.classList.add('dark');
           document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
         } catch (error) {

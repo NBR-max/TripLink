@@ -241,7 +241,7 @@ The seed also adds **six weeks of back-dated completed rides** for both agencies
 
 ### Both roles
 
-- Switch between **light and dark themes** from the header or the login screen. The choice is saved on the device, and the app follows the operating system theme until you change it.
+- Switch between **light and dark themes** from the header or the login screen. Light is the default; an explicit choice is saved on the device.
 - Use the same responsive layout on a laptop, tablet, or phone.
 
 ---
@@ -295,7 +295,7 @@ database/
 frontend/src/
   lib/api.js      single API client
   lib/auth.jsx    AuthProvider + useAuth
-  lib/theme.jsx   light/dark theme, saved preference, system default
+  lib/theme.jsx   light/dark theme, light default, saved preference
   lib/document-file.js  resizes mobile photos / converts HEIC before upload
   lib/realtime.jsx  shared WebSocket provider (auto-reconnect, polling fallback)
   components/     Layout, NotificationBell, ThemeToggle, TripMap, InstallAppButton, small UI pieces
