@@ -125,6 +125,19 @@ The demo seed deletes only accounts ending in `@triplink.demo`. Do not run it on
    DISABLE_SCHEDULER=false
    TZ=Asia/Kolkata
    DB_TIME_ZONE=+05:30
+   # Forgot password: configure SMTP and/or Twilio for real delivery.
+   # Without either, the reset page shows a demo code. Set this to false
+   # in production to disable the demo fallback.
+   SMTP_HOST=
+   SMTP_PORT=587
+   SMTP_SECURE=false
+   SMTP_USER=
+   SMTP_PASS=
+   SMTP_FROM=
+   TWILIO_ACCOUNT_SID=
+   TWILIO_AUTH_TOKEN=
+   TWILIO_FROM_NUMBER=
+   PASSWORD_RESET_DEMO=
    ```
 
    `PORT` is provided by Railway. Do not set it manually. Ride times are stored as IST wall-clock values; `TZ` keeps Node in the same zone and `DB_TIME_ZONE` sets the MySQL session zone, so pickup and deadline comparisons use the same clock.
@@ -279,7 +292,29 @@ A first-time Google user is created automatically. On the **Create account** tab
 
 ---
 
-## 8. Verify the deployment
+## 8. Forgot password
+
+The login page links to **Forgot password?**. The flow is:
+
+1. Enter the account email or the phone number on the agency/driver profile.
+2. Receive a 6-digit code.
+3. Enter the code, then choose a new password.
+
+Codes are stored as bcrypt hashes, expire after 10 minutes, allow five attempts, and are consumed after the password changes.
+
+### Delivery options
+
+- **Email:** set `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`.
+- **SMS:** set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_FROM_NUMBER`.
+- **Demo:** if neither is configured, the backend returns the code and the reset page shows it in a labelled “Demo delivery” box. This keeps the college demo working without third-party accounts.
+
+For a real deployment, configure at least one delivery channel and set `PASSWORD_RESET_DEMO=false` so the code is never returned to the browser.
+
+A phone number that belongs to more than one account is rejected; the person must use the account email instead.
+
+---
+
+## 9. Verify the deployment
 
 Run through this list before a demo:
 
@@ -295,11 +330,13 @@ Run through this list before a demo:
 - [ ] Messages arrive without a refresh.
 - [ ] The demand forecast returns a result.
 - [ ] An image document upload returns OCR fields (Tesseract on Railway).
+- [ ] Forgot password shows a code for a demo account, accepts it, and the new password works.
+- [ ] The eye button reveals and hides every password field.
 - [ ] Refreshing `/agency` does not return a 404.
 
 ---
 
-## 9. Troubleshooting
+## 10. Troubleshooting
 
 ### Vercel or Netlify shows `404 NOT_FOUND`
 
@@ -339,7 +376,7 @@ Render free services sleep after about 15 minutes. The scheduler stops while asl
 
 ---
 
-## 10. Security checklist for a public demo
+## 11. Security checklist for a public demo
 
 - Change `JWT_SECRET` from the example value.
 - Use a strong `AI_SERVICE_API_KEY` and keep it only on the backend and AI service.
@@ -348,3 +385,4 @@ Render free services sleep after about 15 minutes. The scheduler stops while asl
 - The demo accounts and passwords are public in the README; change them or remove the seed data before using real information.
 - Driver documents are streamed through an authenticated endpoint, not served from a public folder.
 - The app stores JWTs in `localStorage`; this is a documented college-project trade-off. A production system should use HttpOnly cookies with refresh rotation.
+- Set `PASSWORD_RESET_DEMO=false` and configure SMTP or Twilio before using real accounts, so reset codes are not returned to the browser.

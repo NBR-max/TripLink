@@ -38,6 +38,12 @@ node database/run-sql.js database/migrations/003_realtime_tracking_payments.sql
 # Existing database created before GPS area matching for preferences
 node database/run-sql.js database/migrations/004_preference_area_matching.sql
 node backend/scripts/backfill-preference-geocodes.js
+
+# Existing database created before advisory document OCR
+node database/run-sql.js database/migrations/005_document_ocr.sql
+
+# Existing database created before forgot-password support
+node database/run-sql.js database/migrations/006_password_reset.sql
 ```
 
 `database/schema.sql` is the single source of truth. The demo seed is idempotent and only deletes users whose email ends with `@triplink.demo`.
@@ -48,7 +54,7 @@ node backend/scripts/backfill-preference-geocodes.js
 cd backend
 npm install
 npm start          # http://localhost:3001
-npm test           # 51 pure-rule, distance, area-match, forecast and realtime-safety unit tests
+npm test           # 57 pure-rule, distance, area-match, forecast, reset and realtime-safety unit tests
 ```
 
 Required `backend/.env` values:
@@ -66,6 +72,9 @@ AI_SERVICE_URL=http://127.0.0.1:8000
 # Optional: AI_SERVICE_API_KEY=...
 # Optional: GOOGLE_CLIENT_ID=...
 # Optional: DISABLE_SCHEDULER=true
+# Forgot password: add SMTP_* and/or TWILIO_* for real delivery.
+# Without either, the reset page shows a demo code.
+# Optional: PASSWORD_RESET_DEMO=false
 ```
 
 ### Frontend
@@ -231,7 +240,7 @@ The seed also adds **six weeks of back-dated completed rides** for both agencies
 - See three boards:
   - **Matching** — open rides from agencies that approved the driver, matching at least one active preference and the vehicle rule. A preference matches by **place name or GPS distance**, so “Bidadi Town → Kumbalagodu” also finds “Bidadi, Wonderla → Ramohalli Gate, Kumbalagudu”.
   - **All Opportunities** — the same eligibility rules **without** preferences.
-  - **Last minute** — urgent rides that lost their primary and all backups, claimable until pickup.
+  - **Last minute** — urgent rides that lost their primary and all backups, plus unassigned rides with pickup in the next 30 minutes, claimable until pickup.
 - Accept (become primary or backup) or pass. Passing has no penalty.
 - Cancel an assignment. If the primary cancels, the next backup is asked to reconfirm.
 - Share live GPS location for an assigned trip, and see the pickup and destination on the same map.
@@ -244,6 +253,7 @@ The seed also adds **six weeks of back-dated completed rides** for both agencies
 
 - Switch between **light and dark themes** from the header or the login screen. Light is the default; an explicit choice is saved on the device.
 - Use the same responsive layout on a laptop, tablet, or phone.
+- Recover a forgotten password by email or phone: request a 6-digit code, verify it, then choose a new password. Every password box has a show/hide eye button.
 
 ---
 
@@ -263,6 +273,8 @@ The seed also adds **six weeks of back-dated completed rides** for both agencies
 | A last-minute ride expires at pickup | `isPastPickup`, scheduler |
 | The last-minute board also shows unassigned rides with pickup within 30 minutes | `cancellation.service.js`, `URGENT_PICKUP_WINDOW_MINUTES` |
 | Ride wall-clock times use IST in both Node and the MySQL session | `server.js`, `config/db.js` |
+| Password reset codes are hashed, expire in 10 minutes, allow 5 attempts, and work once | `password-reset.service.js` |
+| A phone number linked to more than one account must reset by email | `password-reset.service.js` |
 | Paid amount is locked | `payment.service.js` |
 | A driver can only raise a demand for their own assigned trip | `requestTripCompletion` |
 | GPS is informational; it never changes allocation or payment | `tracking.service.js` |
@@ -291,7 +303,7 @@ backend/
   tests/          node:test unit tests
 database/
   schema.sql      single source of truth
-  migrations/     incremental changes (004 = preference area matching, 005 = document OCR)
+  migrations/     incremental changes (005 = document OCR, 006 = forgot password)
   seed-demo.sql   demo data
 frontend/src/
   lib/api.js      single API client

@@ -15,6 +15,9 @@ router.post('/register/driver', authController.registerDriver);
 router.post('/register/agency', authController.registerAgency);
 router.post('/login', authController.login);
 router.post('/google', authController.googleLogin);
+router.post('/password/forgot', authController.forgotPassword);
+router.post('/password/verify', authController.verifyPasswordReset);
+router.post('/password/reset', authController.resetPassword);
 
 // ─── PROTECTED ROUTES (token required) ──────────────────────
 // The 'authenticate' middleware runs first — if it fails, getMe never executes.

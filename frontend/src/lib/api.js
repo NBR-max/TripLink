@@ -36,6 +36,9 @@ const request = async (path, { method = 'GET', body, token } = {}) => {
 export const api = {
   login: (email, password) => request('/auth/login', { method: 'POST', body: { email, password } }),
   loginWithGoogle: (credential, registration) => request('/auth/google', { method: 'POST', body: { credential, registration } }),
+  forgotPassword: (identifier) => request('/auth/password/forgot', { method: 'POST', body: { identifier } }),
+  verifyPasswordReset: (identifier, code) => request('/auth/password/verify', { method: 'POST', body: { identifier, code } }),
+  resetPassword: (reset_token, password) => request('/auth/password/reset', { method: 'POST', body: { reset_token, password } }),
   registerAgency: (agency) => request('/auth/register/agency', { method: 'POST', body: agency }),
   registerDriver: (driver) => request('/auth/register/driver', { method: 'POST', body: driver }),
   getMe: (token) => request('/auth/me', { token }),

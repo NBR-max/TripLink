@@ -41,6 +41,25 @@ CREATE TABLE users (
     updated_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
+-- One-time codes for the forgot-password flow. Only a bcrypt hash of the
+-- code is stored. A row is consumed after a successful reset.
+CREATE TABLE password_reset_codes (
+    id              INT AUTO_INCREMENT PRIMARY KEY,
+    user_id         INT NOT NULL,
+    channel         ENUM('email', 'phone') NOT NULL,
+    destination     VARCHAR(255) NOT NULL,
+    code_hash       VARCHAR(255) NOT NULL,
+    attempts        INT NOT NULL DEFAULT 0,
+    expires_at      DATETIME NOT NULL,
+    verified_at     DATETIME NULL,
+    consumed_at     DATETIME NULL,
+    created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_password_resets_user
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_password_resets_user (user_id, consumed_at),
+    INDEX idx_password_resets_expiry (expires_at)
+) ENGINE=InnoDB;
+
 -- ============================================================
 -- 2. agencies — travel agency profile (1:1 with users)
 -- ============================================================

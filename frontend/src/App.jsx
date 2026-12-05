@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from './lib/auth';
 import { RealtimeProvider } from './lib/realtime';
 import Layout from './components/Layout';
 import Login from './pages/Login';
+import ForgotPassword from './pages/ForgotPassword';
 import AgencyDashboard from './pages/agency/Dashboard';
 import DriverReview from './pages/agency/DriverReview';
 import AgencyPayments from './pages/agency/Payments';
@@ -44,6 +45,7 @@ export default function App() {
         <BrowserRouter>
           <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
 
           {/* Agency pages */}
           <Route path="/agency" element={<RequireRole role="agency"><AgencyDashboard /></RequireRole>} />

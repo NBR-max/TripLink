@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import PasswordField from '../components/PasswordField';
 import ThemeToggle from '../components/ThemeToggle';
 
 function GoogleSignIn({ registration, action = 'login', onLogin, onError }) {
@@ -306,10 +307,20 @@ export default function Login() {
               <span className="field-label">Email address</span>
               <input className="field" type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="agency@example.com" autoComplete="email" />
             </label>
-            <label>
-              <span className="field-label">Password</span>
-              <input className="field" type="password" minLength="6" value={password} onChange={e => setPassword(e.target.value)} required placeholder="Minimum 6 characters" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
-            </label>
+            <PasswordField
+              label="Password"
+              minLength="6"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              required
+              placeholder="Minimum 6 characters"
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+              action={mode === 'login' ? (
+                <Link to="/forgot-password" className="text-xs font-semibold text-teal-700 hover:underline">
+                  Forgot password?
+                </Link>
+              ) : null}
+            />
 
             {error && <p className="rounded-lg bg-rose-50 px-3 py-2.5 text-sm text-rose-700">{error}</p>}
 

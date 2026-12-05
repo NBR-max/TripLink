@@ -4,6 +4,7 @@
 // Does NOT contain business logic or database queries.
 
 const authService = require('../services/auth.service');
+const passwordResetService = require('../services/password-reset.service');
 const db = require('../config/db');
 
 // ─── REGISTER DRIVER ────────────────────────────────────────
@@ -196,10 +197,88 @@ const getMe = async (req, res) => {
     }
 };
 
+// ─── FORGOT PASSWORD ────────────────────────────────────────
+// Step 1: generate a one-time code for the account's email or phone.
+const forgotPassword = async (req, res) => {
+    try {
+        const identifier = String(req.body.identifier || '').trim();
+        if (!identifier) {
+            return res.status(400).json({
+                success: false,
+                message: 'Enter the email address or phone number on your account'
+            });
+        }
+        const result = await passwordResetService.requestReset(identifier);
+        res.json({
+            success: true,
+            message: result.demo
+                ? 'Demo verification code generated'
+                : 'Verification code sent',
+            data: result
+        });
+    } catch (error) {
+        res.status(error.status || 500).json({
+            success: false,
+            message: error.message || 'Could not start the password reset'
+        });
+    }
+};
+
+// Step 2: exchange the code for a short-lived, single-use reset token.
+const verifyPasswordReset = async (req, res) => {
+    try {
+        const { identifier, code } = req.body;
+        if (!identifier || !code) {
+            return res.status(400).json({
+                success: false,
+                message: 'Email/phone and verification code are required'
+            });
+        }
+        const result = await passwordResetService.verifyResetCode(identifier, code);
+        res.json({
+            success: true,
+            message: 'Code verified. Choose a new password.',
+            data: result
+        });
+    } catch (error) {
+        res.status(error.status || 500).json({
+            success: false,
+            message: error.message || 'Could not verify the code'
+        });
+    }
+};
+
+// Step 3: set the new password using the verified reset token.
+const resetPassword = async (req, res) => {
+    try {
+        const { reset_token, password } = req.body;
+        if (!reset_token || !password) {
+            return res.status(400).json({
+                success: false,
+                message: 'Reset token and new password are required'
+            });
+        }
+        const result = await passwordResetService.resetPassword(reset_token, password);
+        res.json({
+            success: true,
+            message: result.message,
+            data: result
+        });
+    } catch (error) {
+        res.status(error.status || 500).json({
+            success: false,
+            message: error.message || 'Could not update the password'
+        });
+    }
+};
+
 module.exports = {
     registerDriver,
     registerAgency,
     login,
     googleLogin,
-    getMe
+    getMe,
+    forgotPassword,
+    verifyPasswordReset,
+    resetPassword
 };
