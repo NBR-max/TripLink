@@ -2,28 +2,32 @@
 // Password input with an accessible show/hide control. Every password box in
 // the app uses this so the eye button behaves the same everywhere.
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 export default function PasswordField({
   label,
   action,
   className = '',
   inputClassName = '',
+  id,
   ...props
 }) {
+  const autoId = useId();
+  const inputId = id || autoId;
   const [visible, setVisible] = useState(false);
 
   return (
     <div className={className}>
       {label && (
         <div className="mb-1.5 flex items-center justify-between gap-2">
-          <span className="text-sm font-medium text-slate-500">{label}</span>
+          <label htmlFor={inputId} className="text-sm font-medium text-slate-500">{label}</label>
           {action}
         </div>
       )}
       <div className="relative">
         <input
           {...props}
+          id={inputId}
           type={visible ? 'text' : 'password'}
           className={`field pr-11 ${inputClassName}`}
         />
