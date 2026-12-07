@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { validateEmail } from '../lib/email';
+import { normalizePhoneInput, validatePhone } from '../lib/phone';
 import PasswordField from '../components/PasswordField';
 import ThemeToggle from '../components/ThemeToggle';
 
@@ -140,6 +141,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const emailCheck = useMemo(() => validateEmail(email), [email]);
+  const phoneCheck = useMemo(() => validatePhone(phone), [phone]);
 
   const handleLogin = (data) => {
     login(data);
@@ -172,6 +174,10 @@ export default function Login() {
     event.preventDefault();
     // A new account must use a real, correctly spelled email domain. Existing
     // accounts are still allowed to sign in even if their old domain is odd.
+    if (mode === 'register' && !phoneCheck.valid) {
+      setError(phoneCheck.message);
+      return;
+    }
     if (mode === 'register' && !emailCheck.valid) {
       setError(emailCheck.message);
       return;
@@ -304,10 +310,24 @@ export default function Login() {
                     <input className="field" value={fullName} onChange={e => setFullName(e.target.value)} required placeholder="Your full name" />
                   </label>
                 )}
-                <label>
-                  <span className="field-label">Phone number</span>
-                  <input className="field" type="tel" value={phone} onChange={e => setPhone(e.target.value)} required placeholder="9876543210" />
-                </label>
+                <div>
+                  <label htmlFor="auth-phone" className="field-label">Phone number</label>
+                  <input
+                    id="auth-phone"
+                    className="field"
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    value={phone}
+                    onChange={e => setPhone(normalizePhoneInput(e.target.value))}
+                    required
+                    placeholder="9876543210"
+                    aria-invalid={Boolean(phone) && !phoneCheck.valid}
+                  />
+                  {phone.length >= 10 && !phoneCheck.valid && (
+                    <p className="mt-1.5 text-xs text-rose-600">{phoneCheck.message}</p>
+                  )}
+                </div>
               </>
             )}
 

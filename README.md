@@ -54,7 +54,7 @@ node database/run-sql.js database/migrations/006_password_reset.sql
 cd backend
 npm install
 npm start          # http://localhost:3001
-npm test           # 63 pure-rule, distance, area-match, forecast, email, reset and realtime-safety unit tests
+npm test           # 69 pure-rule, distance, area-match, forecast, email, phone, reset and realtime-safety unit tests
 ```
 
 Required `backend/.env` values:
@@ -276,6 +276,7 @@ The seed also adds **six weeks of back-dated completed rides** for both agencies
 | Password reset codes are hashed, expire in 10 minutes, allow 5 attempts, and work once | `password-reset.service.js` |
 | A phone number linked to more than one account must reset by email | `password-reset.service.js` |
 | A new account needs a real email domain; provider typos get a correction | `utils/email.js` |
+| A mobile number is exactly 10 digits starting 6–9; +91 and a leading 0 are normalised | `utils/phone.js` |
 | Paid amount is locked | `payment.service.js` |
 | A driver can only raise a demand for their own assigned trip | `requestTripCompletion` |
 | GPS is informational; it never changes allocation or payment | `tracking.service.js` |

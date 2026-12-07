@@ -20,6 +20,7 @@ const jwt = require('jsonwebtoken');
 const nodemailer = require('nodemailer');
 const db = require('../config/db');
 const { findDomainSuggestion } = require('../utils/email');
+const { normalizeIndianPhone } = require('../utils/phone');
 
 const CODE_TTL_MINUTES = 10;
 const MAX_ATTEMPTS = 5;
@@ -150,9 +151,10 @@ const findAccount = async (rawIdentifier) => {
         return { user: rows[0], channel: 'email', destination: rows[0].email };
     }
 
-    const digits = digitsOf(identifier);
-    if (digits.length < 7) return null;
-    const lastTen = digits.slice(-10);
+    const phoneCheck = normalizeIndianPhone(identifier);
+    if (!phoneCheck.valid) {
+        throw { status: 400, message: phoneCheck.message };
+    }
     const [rows] = await db.query(
         `SELECT u.id, u.email, u.role, u.auth_provider, u.password_hash,
                 COALESCE(a.phone, d.phone) AS phone
@@ -162,7 +164,7 @@ const findAccount = async (rawIdentifier) => {
          WHERE u.is_active = TRUE
            AND COALESCE(a.phone, d.phone) IS NOT NULL
            AND RIGHT(REGEXP_REPLACE(COALESCE(a.phone, d.phone), '[^0-9]', ''), 10) = ?`,
-        [lastTen]
+        [phoneCheck.phone]
     );
     if (!rows.length) return null;
     if (rows.length > 1) {

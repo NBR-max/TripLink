@@ -6,6 +6,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { OAuth2Client } = require('google-auth-library');
 const db = require('../config/db');
+const { normalizeIndianPhone } = require('../utils/phone');
 
 const googleClient = new OAuth2Client();
 
@@ -23,6 +24,11 @@ const googleClientIds = () => (process.env.GOOGLE_CLIENT_ID || '')
 
 const registerDriver = async (userData) => {
     const { email, password, full_name, phone, date_of_birth } = userData;
+
+    const phoneCheck = normalizeIndianPhone(phone);
+    if (!phoneCheck.valid) {
+        throw { status: 400, message: phoneCheck.message };
+    }
 
     // Step 1: Check if email already exists
     const [existingUsers] = await db.query(
@@ -56,7 +62,7 @@ const registerDriver = async (userData) => {
         await connection.query(
             `INSERT INTO drivers (user_id, full_name, phone, date_of_birth, license_number, is_verified)
              VALUES (?, ?, ?, ?, ?, FALSE)`,
-            [userId, full_name, phone, date_of_birth || null, null]
+            [userId, full_name, phoneCheck.phone, date_of_birth || null, null]
         );
 
         await connection.commit();
@@ -76,6 +82,11 @@ const registerDriver = async (userData) => {
 const registerAgency = async (userData) => {
     const { email, password, company_name, contact_person, phone, address,
             business_registration_number } = userData;
+
+    const phoneCheck = normalizeIndianPhone(phone);
+    if (!phoneCheck.valid) {
+        throw { status: 400, message: phoneCheck.message };
+    }
 
     // Check if email already exists
     const [existingUsers] = await db.query(
@@ -106,7 +117,7 @@ const registerAgency = async (userData) => {
             `INSERT INTO agencies (user_id, company_name, contact_person, phone,
              address, business_registration_number)
              VALUES (?, ?, ?, ?, ?, ?)`,
-            [userId, company_name, contact_person, phone,
+            [userId, company_name, contact_person, phoneCheck.phone,
              address || null, business_registration_number || null]
         );
 
@@ -258,6 +269,11 @@ const loginWithGoogle = async (credential, registrationData) => {
         throw needsRegistration('Full name and phone are required for first Google sign-in');
     }
 
+    const phoneCheck = normalizeIndianPhone(phone);
+    if (!phoneCheck.valid) {
+        throw needsRegistration(phoneCheck.message);
+    }
+
     const connection = await db.getConnection();
     try {
         await connection.beginTransaction();
@@ -269,13 +285,13 @@ const loginWithGoogle = async (credential, registrationData) => {
         if (role === 'agency') {
             const [profile] = await connection.query(
                 `INSERT INTO agencies (user_id, company_name, contact_person, phone) VALUES (?, ?, ?, ?)`,
-                [user.id, company_name, contact_person, phone]
+                [user.id, company_name, contact_person, phoneCheck.phone]
             );
             user.profileId = profile.insertId;
         } else {
             const [profile] = await connection.query(
                 `INSERT INTO drivers (user_id, full_name, phone, license_number, is_verified) VALUES (?, ?, ?, NULL, FALSE)`,
-                [user.id, full_name, phone]
+                [user.id, full_name, phoneCheck.phone]
             );
             user.profileId = profile.insertId;
         }
