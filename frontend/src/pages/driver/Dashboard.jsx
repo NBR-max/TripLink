@@ -10,16 +10,65 @@ import TripMap from '../../components/TripMap';
 const formatDate = (v) => v ? new Date(`${v}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 const formatMoney = (v) => v === null || v === undefined ? '—' : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(v);
 
+const rideTabs = [
+  { key: 'matching', label: 'Matching' },
+  { key: 'opportunities', label: 'All rides' },
+  { key: 'lastMinute', label: 'Last minute' },
+];
+
+const emptySeen = () => ({
+  loaded: false,
+  matching: new Set(),
+  opportunities: new Set(),
+  lastMinute: new Set(),
+});
+
+// Remember which ride cards this driver has already looked at, per board.
+// Scoped by user id so two drivers on one browser do not share badges.
+const readSeen = (key) => {
+  const seen = emptySeen();
+  if (!key) return seen;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return seen;
+    const saved = JSON.parse(raw);
+    seen.loaded = true;
+    for (const { key: tabKey } of rideTabs) {
+      seen[tabKey] = new Set(Array.isArray(saved?.[tabKey]) ? saved[tabKey] : []);
+    }
+  } catch {
+    // A corrupted cache just means the badges start fresh.
+  }
+  return seen;
+};
+
+const writeSeen = (key, seen) => {
+  if (!key) return;
+  try {
+    localStorage.setItem(key, JSON.stringify({
+      matching: [...seen.matching],
+      opportunities: [...seen.opportunities],
+      lastMinute: [...seen.lastMinute],
+    }));
+  } catch {
+    // Storage may be unavailable; badges still work for this session.
+  }
+};
+
 export default function DriverDashboard() {
   const { session } = useAuth();
   const { subscribe } = useRealtime();
   const token = session?.token;
+  const seenKey = session?.user?.id ? `triplink_seen_rides_${session.user.id}` : null;
+  const seenRef = useRef(readSeen(seenKey));
+  const tabRef = useRef('matching');
   const [profile, setProfile] = useState(null);
   const [matching, setMatching] = useState([]);
   const [opportunities, setOpportunities] = useState([]);
   const [lastMinute, setLastMinute] = useState([]);
   const [payments, setPayments] = useState(null);
   const [tab, setTab] = useState('matching');
+  const [unread, setUnread] = useState({ matching: 0, opportunities: 0, lastMinute: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -28,6 +77,42 @@ export default function DriverDashboard() {
 
   const watchRef = useRef(null);
   const refreshTimer = useRef(null);
+
+  // Counts only what is still unread on each board. The open board is always
+  // marked read because its cards are already on screen.
+  const applyUnread = (next) => {
+    const seen = seenRef.current;
+    const ids = {
+      matching: next.matching.map((ride) => ride.id),
+      opportunities: next.opportunities.map((ride) => ride.id),
+      lastMinute: next.lastMinute.map((ride) => ride.id),
+    };
+    const present = new Set([...ids.matching, ...ids.opportunities, ...ids.lastMinute]);
+
+    if (!seen.loaded) {
+      // First visit on this device: keep the open board read, but treat the
+      // other boards as unread so existing work is still noticeable.
+      seen.loaded = true;
+      for (const { key } of rideTabs) seen[key].clear();
+    }
+
+    const active = tabRef.current;
+    for (const id of ids[active] || []) seen[active].add(id);
+
+    for (const { key } of rideTabs) {
+      for (const id of [...seen[key]]) {
+        if (!present.has(id)) seen[key].delete(id);
+      }
+    }
+
+    const count = (key) => ids[key].filter((id) => !seen[key].has(id)).length;
+    setUnread({
+      matching: count('matching'),
+      opportunities: count('opportunities'),
+      lastMinute: count('lastMinute'),
+    });
+    writeSeen(seenKey, seen);
+  };
 
   const refresh = async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
@@ -43,6 +128,11 @@ export default function DriverDashboard() {
       setProfile(prof); setMatching(match); setOpportunities(opps);
       setLastMinute(Array.isArray(lm) ? lm : []);
       setPayments(pay);
+      applyUnread({
+        matching: Array.isArray(match) ? match : [],
+        opportunities: Array.isArray(opps) ? opps : [],
+        lastMinute: Array.isArray(lm) ? lm : [],
+      });
     } catch (err) { setError(err.message); }
     finally { if (!silent) setLoading(false); }
   };
@@ -51,7 +141,8 @@ export default function DriverDashboard() {
 
   // A new matching ride, an assignment change, or a payment demand should
   // appear without a manual refresh. Debounced so a burst of events causes
-  // one request.
+  // one request. A slow poll covers a missed socket event, which is what the
+  // unread badges rely on when the driver sits on one board.
   useEffect(() => {
     const schedule = () => {
       clearTimeout(refreshTimer.current);
@@ -59,12 +150,24 @@ export default function DriverDashboard() {
     };
     const offNotification = subscribe('notification', schedule);
     const offRide = subscribe('ride:update', schedule);
+    const poll = setInterval(schedule, 30000);
     return () => {
       offNotification();
       offRide();
+      clearInterval(poll);
       clearTimeout(refreshTimer.current);
     };
   }, [token]);
+
+  const selectTab = (key) => {
+    tabRef.current = key;
+    setTab(key);
+    const lists = { matching, opportunities, lastMinute };
+    const seen = seenRef.current;
+    for (const ride of lists[key] || []) seen[key].add(ride.id);
+    writeSeen(seenKey, seen);
+    setUnread((current) => ({ ...current, [key]: 0 }));
+  };
 
   const stopSharing = () => {
     if (watchRef.current !== null) {
@@ -208,9 +311,26 @@ export default function DriverDashboard() {
 
       <section className="mt-7">
         <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
-          {[['matching', 'Matching'], ['opportunities', 'All rides'], ['lastMinute', 'Last minute']].map(([key, label]) => (
-            <button key={key} onClick={() => setTab(key)} className={`flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${tab === key ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-600 hover:text-slate-800'}`}>{label}</button>
-          ))}
+          {rideTabs.map(({ key, label }) => {
+            const count = unread[key] || 0;
+            return (
+              <button
+                key={key}
+                onClick={() => selectTab(key)}
+                aria-label={count > 0 ? `${label}: ${count} new ride${count === 1 ? '' : 's'}` : label}
+                className={`relative flex-1 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors ${tab === key ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-600 hover:text-slate-800'}`}
+              >
+                <span className="inline-flex items-center justify-center gap-1.5">
+                  {label}
+                  {count > 0 && (
+                    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white">
+                      {count > 9 ? '9+' : count}
+                    </span>
+                  )}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {tab === 'lastMinute' && (

@@ -241,6 +241,7 @@ The seed also adds **six weeks of back-dated completed rides** for both agencies
   - **Matching** — open rides from agencies that approved the driver, matching at least one active preference and the vehicle rule. A preference matches by **place name or GPS distance**, so “Bidadi Town → Kumbalagodu” also finds “Bidadi, Wonderla → Ramohalli Gate, Kumbalagudu”.
   - **All Opportunities** — the same eligibility rules **without** preferences.
   - **Last minute** — urgent rides that lost their primary and all backups, plus unassigned rides with pickup in the next 30 minutes, claimable until pickup.
+- Each board shows an unread count when a ride is newly published or becomes urgent, and the count clears when that board is opened. The state is remembered per driver, so a refresh does not mark new work as read.
 - Accept (become primary or backup) or pass. Passing has no penalty.
 - Cancel an assignment. If the primary cancels, the next backup is asked to reconfirm.
 - Share live GPS location for an assigned trip, and see the pickup and destination on the same map.

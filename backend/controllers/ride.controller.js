@@ -41,6 +41,13 @@ const publishRide = async (req, res) => {
             vehicle_type_required: vehicle_type_required.toLowerCase()
         });
 
+        // Tell every connected driver to re-check their boards. The event
+        // carries only the ride id; eligibility is still decided by REST.
+        realtime.broadcastRole('driver', 'ride:update', {
+            rideId: Number(result.rideId),
+            reason: 'published'
+        });
+
         const areaNote = result.areaMatchedCount > 0
             ? ` (${result.areaMatchedCount} by saved GPS area)`
             : '';
