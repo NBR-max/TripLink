@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import FormField from '../../components/FormField';
@@ -6,6 +6,17 @@ import { prepareDocument } from '../../lib/document-file';
 
 const vehicleTypes = ['sedan', 'suv', 'hatchback', 'van', 'mini_bus'];
 const currentYear = new Date().getFullYear();
+
+// An agency cannot approve a driver until both of these files exist.
+const compulsoryDocumentTypes = [
+  { value: 'driving_license', label: 'Driving licence' },
+  { value: 'vehicle_registration', label: 'Vehicle registration (RC)' },
+];
+
+const optionalDocumentTypes = [
+  { value: 'insurance', label: 'Insurance certificate' },
+  { value: 'identity_proof', label: 'Identity proof' },
+];
 
 const emptyVehicle = {
   vehicle_type: 'sedan',
@@ -17,6 +28,128 @@ const emptyVehicle = {
   license_number: '',
 };
 
+// One upload block per document type. Keeping a file choice and button per
+// block means a driver can upload the licence and the RC in the same visit
+// instead of switching a dropdown between uploads.
+function DocumentUploadBlock({ token, type, label, required, document, formatDate, onUploaded }) {
+  const [file, setFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState('');
+  const inputRef = useRef(null);
+
+  const upload = async (event) => {
+    event.preventDefault();
+    if (!file) return;
+    setUploading(true);
+    setError('');
+    try {
+      // Phones often send large camera photos; shrink them before the base64
+      // upload so a normal document photo stays well under the 8 MB limit.
+      const prepared = await prepareDocument(file);
+      if (!['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'].includes(prepared.type)) {
+        throw new Error(
+          'This image format is not supported. Use JPG, PNG, or PDF — on an iPhone choose “Most Compatible” in Camera settings.'
+        );
+      }
+
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(prepared);
+      });
+
+      const uploaded = await api.uploadDriverDocument(token, {
+        document_type: type,
+        file_name: prepared.name,
+        mime_type: prepared.type,
+        file_data: base64,
+      });
+
+      setFile(null);
+      if (inputRef.current) inputRef.current.value = '';
+      onUploaded(uploaded);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const status = document?.verification_status;
+  const badge = !document
+    ? required
+      ? { text: 'Not uploaded', tone: 'bg-rose-50 text-rose-700' }
+      : { text: 'Optional', tone: 'bg-slate-100 text-slate-600' }
+    : status === 'verified'
+      ? { text: 'Verified', tone: 'bg-emerald-50 text-emerald-700' }
+      : status === 'rejected'
+        ? { text: 'Rejected', tone: 'bg-rose-50 text-rose-700' }
+        : { text: 'Pending review', tone: 'bg-amber-50 text-amber-700' };
+
+  return (
+    <div
+      className={`rounded-xl border p-4 ${
+        required && !document ? 'border-rose-200 bg-rose-50/30' : 'border-slate-200'
+      }`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-semibold">
+          {label}
+          {required && <span className="ml-1 text-rose-600" aria-hidden="true">*</span>}
+        </p>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${badge.tone}`}>
+          {badge.text}
+        </span>
+      </div>
+
+      {document ? (
+        <p className="mt-1 text-xs text-slate-500">
+          Uploaded {formatDate(document.uploaded_at)}
+          {document.review_notes ? ` · ${document.review_notes}` : ''}
+        </p>
+      ) : (
+        <p className="mt-1 text-xs text-slate-500">
+          {required
+            ? 'Required — an agency cannot approve you until this is uploaded.'
+            : 'Optional supporting document.'}
+        </p>
+      )}
+
+      {document?.extracted_document_number || document?.extracted_expiry_date ? (
+        <p className="mt-1 text-xs text-slate-500">
+          {document.extracted_document_number || 'No number detected'}
+          {document.extracted_expiry_date
+            ? ` · expires ${formatDate(document.extracted_expiry_date)}`
+            : ''}
+        </p>
+      ) : null}
+
+      <form onSubmit={upload} className="mt-3 space-y-2">
+        <input
+          ref={inputRef}
+          className="field"
+          type="file"
+          accept="application/pdf,image/*"
+          aria-label={`${label} file`}
+          onChange={(e) => setFile(e.target.files?.[0] || null)}
+        />
+        <button
+          disabled={uploading || !file}
+          className="w-full rounded-xl border border-teal-700 px-4 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-50 disabled:opacity-60"
+        >
+          {uploading
+            ? 'Uploading…'
+            : `${document ? 'Re-upload' : 'Upload'} ${label.charAt(0).toLowerCase()}${label.slice(1)}`}
+        </button>
+      </form>
+
+      {error && <p className="mt-2 text-xs text-rose-600">{error}</p>}
+    </div>
+  );
+}
+
+
 export default function Verification() {
   const { session } = useAuth();
   const token = session?.token;
@@ -25,11 +158,7 @@ export default function Verification() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [vehicleForm, setVehicleForm] = useState(emptyVehicle);
-  const [docType, setDocType] = useState('driving_license');
-  const [docFile, setDocFile] = useState(null);
   const [savingVehicle, setSavingVehicle] = useState(false);
-  const [uploadingDoc, setUploadingDoc] = useState(false);
-  const [ocrResult, setOcrResult] = useState(null);
   const [editingDocId, setEditingDocId] = useState(null);
   const [ocrDraft, setOcrDraft] = useState({ document_number: '', expiry_date: '' });
   const [ocrBusyId, setOcrBusyId] = useState(null);
@@ -80,51 +209,14 @@ export default function Verification() {
     }
   };
 
-  const uploadDocument = async (event) => {
-    event.preventDefault();
-    if (!docFile) return;
-    setUploadingDoc(true);
-    setError('');
-    setOcrResult(null);
-    try {
-      // Phones often send large camera photos; shrink them before the base64
-      // upload so a normal document photo stays well under the 8 MB limit.
-      const prepared = await prepareDocument(docFile);
-      if (!['application/pdf', 'image/jpeg', 'image/jpg', 'image/png'].includes(prepared.type)) {
-        throw new Error(
-          'This image format is not supported. Use JPG, PNG, or PDF — on an iPhone choose “Most Compatible” in Camera settings.'
-        );
-      }
-
-      const base64 = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).split(',')[1]);
-        reader.onerror = reject;
-        reader.readAsDataURL(prepared);
-      });
-
-      const uploaded = await api.uploadDriverDocument(token, {
-        document_type: docType,
-        file_name: prepared.name,
-        mime_type: prepared.type,
-        file_data: base64,
-      });
-      setOcrResult(uploaded?.ocr || null);
-
-      const scan = uploaded?.ocr;
-      setNotice(
-        scan?.status === 'processed'
-          ? 'Document uploaded and scanned. Please check the detected details.'
-          : 'Document uploaded. Every agency must review the new file again.'
-      );
-      setDocFile(null);
-      event.target.reset();
-      await load();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setUploadingDoc(false);
-    }
+  const handleDocumentUploaded = async (uploaded) => {
+    const scan = uploaded?.ocr;
+    setNotice(
+      scan?.status === 'processed'
+        ? 'Document uploaded and scanned. Please check the detected details.'
+        : 'Document uploaded. Every agency must review the new file again.'
+    );
+    await load();
   };
 
   const openDocument = async (documentId) => {
@@ -200,7 +292,6 @@ export default function Verification() {
     setError('');
     try {
       const result = await api.reprocessDocumentOcr(token, documentId);
-      setOcrResult(result);
       setNotice(
         result?.status === 'processed'
           ? 'Document re-scanned. Please check the detected details.'
@@ -220,6 +311,12 @@ export default function Verification() {
 
   const documents = profile?.documents || [];
   const approvals = profile?.agency_approvals || [];
+  const documentsByType = Object.fromEntries(
+    documents.map((document) => [document.document_type, document])
+  );
+  const compulsoryUploaded = compulsoryDocumentTypes.filter(
+    ({ value }) => documentsByType[value]
+  ).length;
   const expiringDocs = documents.filter((doc) => {
     if (!doc.extracted_expiry_date) return false;
     const days = (new Date(doc.extracted_expiry_date).getTime() - Date.now()) / 86400000;
@@ -344,66 +441,58 @@ export default function Verification() {
 
         <section className="space-y-5">
           <div className="panel p-6">
-            <h2 className="text-lg font-semibold">Upload document</h2>
+            <h2 className="text-lg font-semibold">Upload documents</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Upload your licence and registration. Re-uploading resets every agency to pending.
+              Both compulsory documents are needed before an agency can approve you.
+              Insurance and identity proof are optional.
             </p>
-            <form onSubmit={uploadDocument} className="mt-5 space-y-4">
-              <FormField label="Document type">
-                <select className="field" value={docType} onChange={(e) => setDocType(e.target.value)}>
-                  <option value="driving_license">Driving licence</option>
-                  <option value="vehicle_registration">Vehicle registration (RC)</option>
-                  <option value="insurance">Insurance certificate</option>
-                  <option value="identity_proof">Identity proof</option>
-                </select>
-              </FormField>
-              <FormField label="File (PDF, JPG, PNG · max 8 MB · phone photos are resized automatically)">
-                <input
-                  className="field"
-                  type="file"
-                  accept="application/pdf,image/*"
-                  onChange={(e) => setDocFile(e.target.files?.[0] || null)}
-                />
-              </FormField>
-              <button
-                disabled={uploadingDoc || !docFile}
-                className="w-full rounded-xl border border-teal-700 px-4 py-2.5 text-sm font-semibold text-teal-700 hover:bg-teal-50 disabled:opacity-60"
-              >
-                {uploadingDoc ? 'Uploading…' : 'Upload document'}
-              </button>
-            </form>
 
-            {ocrResult && (
-              <div
-                className={`mt-4 rounded-xl p-3 text-sm ${
-                  ocrResult.status === 'processed'
-                    ? 'bg-emerald-50 text-emerald-800'
-                    : 'bg-amber-50 text-amber-800'
-                }`}
-              >
-                <p className="font-semibold">
-                  {ocrResult.status === 'processed' ? 'Document scanned' : 'Scan unavailable'}
-                </p>
-                {ocrResult.status === 'processed' ? (
-                  <p className="mt-1">
-                    {ocrResult.fields?.document_number
-                      ? `Number: ${ocrResult.fields.document_number}`
-                      : 'No number detected'}
-                    {' · '}
-                    {ocrResult.fields?.expiry_date
-                      ? `Expiry: ${formatDate(ocrResult.fields.expiry_date)}`
-                      : 'No expiry detected'}
-                  </p>
-                ) : (
-                  <p className="mt-1">
-                    {ocrResult.warnings?.[0] || 'Enter the details manually.'}
-                  </p>
-                )}
-                <p className="mt-1 text-xs opacity-80">
-                  Detected automatically. Please check the fields before relying on them.
-                </p>
+            <div
+              className={`mt-4 rounded-lg p-3 text-sm ${
+                compulsoryUploaded === compulsoryDocumentTypes.length
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'bg-amber-50 text-amber-800'
+              }`}
+            >
+              {compulsoryUploaded === compulsoryDocumentTypes.length
+                ? 'Both compulsory documents are uploaded. Each agency still reviews them separately.'
+                : `${compulsoryUploaded} of ${compulsoryDocumentTypes.length} compulsory documents uploaded.`}
+            </div>
+
+            <div className="mt-4 space-y-3">
+              {compulsoryDocumentTypes.map(({ value, label }) => (
+                <DocumentUploadBlock
+                  key={value}
+                  token={token}
+                  type={value}
+                  label={label}
+                  required
+                  document={documentsByType[value]}
+                  formatDate={formatDate}
+                  onUploaded={handleDocumentUploaded}
+                />
+              ))}
+            </div>
+
+            <div className="mt-6 border-t border-slate-200 pt-4">
+              <p className="text-sm font-semibold text-slate-700">Optional documents</p>
+              <p className="mt-1 text-xs text-slate-500">
+                These do not block approval, but an agency may ask for them.
+              </p>
+              <div className="mt-3 space-y-3">
+                {optionalDocumentTypes.map(({ value, label }) => (
+                  <DocumentUploadBlock
+                    key={value}
+                    token={token}
+                    type={value}
+                    label={label}
+                    document={documentsByType[value]}
+                    formatDate={formatDate}
+                    onUploaded={handleDocumentUploaded}
+                  />
+                ))}
               </div>
-            )}
+            </div>
           </div>
 
           <div className="panel p-6">

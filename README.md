@@ -235,7 +235,7 @@ The seed also adds **six weeks of back-dated completed rides** for both agencies
 
 ### Driver
 
-- Register / sign in, set availability, save a vehicle, upload documents.
+- Register / sign in, set availability, save a vehicle, upload documents. Each document type has its own upload block, and the driving licence and vehicle registration are shown as compulsory so both can be added in one visit.
 - See OCR-detected document number and expiry after upload, correct them if needed, and get an expiry warning before a licence or insurance lapses. A photo taken on a phone is resized automatically, so it uploads and scans without a separate app.
 - See three boards:
   - **Matching** — open rides from agencies that approved the driver, matching at least one active preference and the vehicle rule. A preference matches by **place name or GPS distance**, so “Bidadi Town → Kumbalagodu” also finds “Bidadi, Wonderla → Ramohalli Gate, Kumbalagudu”.
