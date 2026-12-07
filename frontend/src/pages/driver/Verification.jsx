@@ -444,7 +444,8 @@ export default function Verification() {
             <h2 className="text-lg font-semibold">Upload documents</h2>
             <p className="mt-1 text-sm text-slate-500">
               Both compulsory documents are needed before an agency can approve you.
-              Insurance and identity proof are optional.
+              Insurance and identity proof are optional. Re-uploading any file resets
+              every agency’s decision to pending, because they approved the old file.
             </p>
 
             <div
