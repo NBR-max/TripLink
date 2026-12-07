@@ -237,7 +237,12 @@ export default function DriverDashboard() {
   const claimLastMinute = async (rideId) => {
     try {
       await api.claimLastMinuteRide(token, rideId);
-      setNotice('Last-minute ride claimed successfully!');
+      setNotice('Last-minute ride claimed. It is now in Matching as your primary assignment.');
+      // The ride has left the urgent board. Show the Matching tab so the new
+      // primary assignment is visible instead of leaving an empty Last minute tab.
+      tabRef.current = 'matching';
+      setTab('matching');
+      setUnread((current) => ({ ...current, matching: 0 }));
       await refresh({ silent: true });
     } catch (err) { setError(err.message); }
   };
